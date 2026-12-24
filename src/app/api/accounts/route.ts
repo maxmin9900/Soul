@@ -1,5 +1,6 @@
 import {randomInt,randomBytes} from "node:crypto";
 import {getSession,verifyPassword,hashPassword} from "@/server/auth";
+import {syncHandoff} from "@/server/handoff";
 import {allowed} from "@/server/avalai";
 import {db} from "@/server/db";
 import {canManage,seal,strong} from "@/lib/accounts";
@@ -50,6 +51,7 @@ export async function POST(request:Request){
         const initial=randomBytes(18).toString("base64url");
         const account=await tx.user.create({data:{employeeId:id,name:person.name,nameEn:person.nameEn,
           email:person.email.trim().toLowerCase(),role:"EMPLOYEE",passwordHash:hashPassword(initial)}});
+        await syncHandoff(tx,id);
         target=account.id;
         result={initial};
       }else if(["disable","enable","revoke"].includes(action)){
@@ -58,6 +60,7 @@ export async function POST(request:Request){
         if(action==="enable" && account.employee?.status!=="ACTIVE") return reply(409);
         if(action!=="revoke") await tx.user.update({where:{id,isActive:action==="disable"},data:{isActive:action==="enable"}});
         await tx.session.deleteMany({where:{userId:id}});
+        if(account.employeeId && action!=="revoke") await syncHandoff(tx,account.employeeId);
       }else return reply(400);
       await tx.auditLog.create({data:{actorId:actor.id,action:"account."+action,entityType:action==="issue"?"OnboardingLink":"User",entityId:target}});
       return reply(200,result);

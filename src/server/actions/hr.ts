@@ -7,6 +7,7 @@ import { validInt, validDate, isValidPhone, isValidEmail, toLatinDigits } from "
 import { db } from "../db";
 import { audit, requireSession } from "../auth";
 import { assertCan } from "@/lib/permissions";
+import { syncHandoff } from "../handoff";
 import { provisionOnboarding } from "../onboarding";
 import { toCsv } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ function fail(error: string): { ok: false; error: string } {
 }
 
 function refresh() {
+  revalidatePath("/onboarding");
   revalidatePath("/hr");
   revalidatePath("/org");
   revalidatePath("/me");
@@ -72,6 +74,7 @@ export async function checkOnboardingItem(itemId: string, signature?: string): P
       data: { status: remaining === 0 ? "COMPLETED" : "IN_PROGRESS", completedAt: remaining === 0 ? new Date() : null },
     });
   
+    await syncHandoff(tx,item.record.employeeId);
     return OK;
   });
   if (!outcome.ok) return outcome;

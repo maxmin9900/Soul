@@ -6,6 +6,7 @@ import { attachment } from "../files";
 
 import { revalidatePath } from "next/cache";
 import { grantWelcome,hasWelcome } from "../welcome";
+import { alertHR,syncHandoff } from "../handoff";
 import { matches } from "@/lib/accounts";
 import { randomBytes } from "crypto";
 import { db } from "../db";
@@ -27,6 +28,7 @@ function fail(error: string): { ok: false; error: string } {
 }
 
 function refresh(token?: string) {
+  revalidatePath("/onboarding");
   revalidatePath("/org");
   revalidatePath("/me");
   revalidatePath("/hr");
@@ -89,7 +91,8 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
   if (link.phone === target && link.otpExpiresAt && link.otpExpiresAt > new Date()
       && link.otpCode?.includes(".") && link.otpAttempts < OTP_MAX_ATTEMPTS)
     return { ok:true, data:{phone:target} };
-  await db.onboardingLink.update({
+  await db.$transaction(async tx=>{
+  await tx.onboardingLink.update({
     where: { id: link.id },
     data: {
       phone: target,
@@ -99,6 +102,8 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
       // A new number is unverified until its own code comes back (Rule-03).
       phoneVerified: false,
     },
+  });
+  await alertHR(tx,link.employeeId,"otp");
   });
   await audit(null, "ess.otp.request", "OnboardingLink", link.id);
   return { ok: true, data: { phone: target } };
@@ -256,9 +261,9 @@ export async function saveBankingDetails(input: {
   });
   if (!current?.nationalId) return fail("STEP_LOCKED");
 
-  await db.$transaction([
-    db.employee.update({
-      where: { id: link.employeeId },
+  await db.$transaction(async tx=>{
+    await tx.employee.update({
+      where: { id: link.employeeId, status:current.status, AND:[{positionId:current.positionId}] },
       data: {
         bankAccount,
         sheba,
@@ -267,9 +272,10 @@ export async function saveBankingDetails(input: {
         // without one they are INACTIVE and assignable.
         status: current.status === "PENDING" ? (current.positionId ? "ACTIVE" : "INACTIVE") : current.status,
       },
-    }),
-    db.onboardingLink.update({ where: { id: link.id }, data: { status: "COMPLETED" } }),
-  ]);
+    });
+    await tx.onboardingLink.update({ where: { id: link.id, phoneVerified:true,confirmedAt:link.confirmedAt }, data: { status: "COMPLETED" } });
+    await syncHandoff(tx,link.employeeId);
+  });
   await audit(null, "ess.profile.complete", "Employee", link.employeeId);
   refresh(input.token);
   return OK;

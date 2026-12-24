@@ -54,6 +54,7 @@ export async function saveReview(u:SessionUser,id:string,expected:string,data:Re
     let next:Stage;
     if(c.stage==="GOAL"){
       next="REFLECT";
+      await tx.notification.updateMany({where:{link:"/growth?person="+id,title:"هدف اولین ارزیابی را تعیین کنید",read:false},data:{read:true}});
       await tx.firstReview.create({data:{employeeId:id,goal:data.goal.trim(),measure:data.measure.trim(),due:new Date(data.due),stage:next}});
     }else{
       const change=c.stage==="REFLECT" ? {reflection:data.reflection.trim(),reflectionBy:u.userId} :

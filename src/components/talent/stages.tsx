@@ -1,6 +1,7 @@
 "use client";
 import { ValidatedForm, readForm } from "@/components/ui/validated-form";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { CandidateRow, RequestRow, TalentBoard } from "@/server/queries/talent";
 import { useLocale } from "@/i18n/client";
@@ -1077,7 +1078,7 @@ export function Stage4({ request, board, run, pending, canManageInterview, canRe
 
 /* ═══════════════ Stage 05 — Offer & Contract ═══════════════ */
 
-export function Stage5({ request, run, pending, canManageOffer, actions }: StageProps) {
+export function Stage5({ request, run, pending, canManageOffer, myRole, actions }: StageProps) {
   const { t, pick, locale, money } = useLocale();
   const final = request.candidates.find((c) => ["FINAL", "HIRED"].includes(c.status));
   const offer = request.offer;
@@ -1179,6 +1180,7 @@ export function Stage5({ request, run, pending, canManageOffer, actions }: Stage
 
       {offer ? (
         <Panel title={t("ta.contractStatus")}>
+          {offer.status==="SIGNED" && ["CEO","HR_MANAGER"].includes(myRole) && <Link className="underline" href={"/onboarding?candidate="+encodeURIComponent(final.id)}>{pick("پیگیری ورود به سازمان","Track onboarding")}</Link>}
           <Row label={t("ta.offerStatus")}>{offer.status === "SIGNED" ? t("ta.completed") : t("pending")}</Row>
           <Row label={t("ta.startDate")}>{formatDate(offer.startDate, locale)}</Row>
           <Row label={t("ta.salary")}>{money(offer.salary)}</Row>

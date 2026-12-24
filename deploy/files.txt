@@ -21,3 +21,12 @@ src/server/actions/ess.ts
 src/server/queries/ess.ts
 src/server/welcome.ts
 tests/accounts.test.ts
+src/app/(app)/onboarding/page.tsx
+src/app/(app)/onboarding/invite.tsx
+src/components/talent/stages.tsx
+src/server/actions/talent.ts
+src/server/actions/hr.ts
+src/server/handoff.ts
+src/server/onboarding.ts
+src/lib/handoff.ts
+tests/handoff.test.ts

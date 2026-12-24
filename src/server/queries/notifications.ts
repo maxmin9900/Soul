@@ -5,6 +5,7 @@ import { can, type SessionUser, type WorkspaceId } from "@/lib/permissions";
 const routes: Record<string, WorkspaceId> = { me:"ess", hr:"hr", org:"org", talent:"talent", reports:"reports", settings:"settings" };
 
 function destination(link: string | null, user: SessionUser) {
+  if(link && /^\/(onboarding|accounts)\?person=[a-zA-Z0-9_-]+$/.test(link) && can(user.role,"hr.onboarding.manage")) return link;
   if(link && /^\/growth\?person=[a-zA-Z0-9_-]+$/.test(link)) return link;
   const match = link?.match(/^\/(me|hr|org|talent|reports|settings)(?:[?#][\w=&%#.-]*)?$/);
   if (link && /^\/me\?announcement=[\w-]+$/.test(link)) return link + "#announcement-" + link.split("=")[1];

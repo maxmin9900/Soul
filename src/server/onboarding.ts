@@ -1,4 +1,5 @@
 import "server-only";
+import { checklistDefaults } from "@/lib/handoff";
 import type { Prisma } from "@prisma/client";
 
 export async function provisionOnboarding(db: Prisma.TransactionClient, employeeId: string) {
@@ -35,7 +36,11 @@ export async function provisionOnboarding(db: Prisma.TransactionClient, employee
   ];
   // An empty checklist could never be completed, so ask for a template first
   // rather than creating a record that is stuck at 0/0.
-  if (items.length === 0) return "NO_TEMPLATE";
+  if (!items.length) {
+    const hire=await db.onboardingLink.findFirst({where:{employeeId,candidateId:{not:null}},select:{id:true}});
+    if(!hire) return "NO_TEMPLATE";
+    items.push(...checklistDefaults().map(i=>({...i,description:null})));
+  }
 
   await db.onboardingRecord.create({
     data: { employeeId, status: "IN_PROGRESS", items: { create: items } },

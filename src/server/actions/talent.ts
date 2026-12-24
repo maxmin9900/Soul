@@ -8,6 +8,7 @@ import { db } from "../db";
 import { audit, requireSession } from "../auth";
 import { assertCan, departmentScope, type Role, type SessionUser } from "@/lib/permissions";
 import { generateJD, analyzeResume } from "../ai/gateway";
+import { alertHR } from "../handoff";
 import { provisionOnboarding } from "../onboarding";
 import { parseJson } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ function fail(error: string): { ok: false; error: string } {
 }
 
 function refresh() {
+  revalidatePath("/onboarding");
   revalidatePath("/me");
   revalidatePath("/talent");
   revalidatePath("/org");
@@ -740,10 +742,15 @@ export async function finalizeContract(requestId: string): Promise<ActionResult>
     await tx.candidateEvent.create({
       data: { candidateId: candidate.id, type: "HIRED", title: "قرارداد بسته شد", titleEn: "Contract closed", actor: user.name },
     });
-    // If neither a template nor documents exist, HR can initialize the checklist later.
-    await provisionOnboarding(tx, employee.id);
+    const problem=await provisionOnboarding(tx, employee.id);
+    if(problem) throw new Error(problem);
+    await alertHR(tx,employee.id,"hire");
     return employee;
+  }).catch(error=>{
+    if(["P2002","P2025"].includes(error.code)) return null;
+    throw error;
   });
+  if(!employee) return fail("REQUEST_LOCKED");
   await logActivity(requestId, "CONTRACT_CLOSED", `قرارداد ${candidate.name} نهایی شد و لینک تکمیل پروفایل ساخته شد`, `Contract closed for ${candidate.nameEn}; profile link created`, user.name);
 
   await audit(user.userId, "hiringRequest.close", "HiringRequest", requestId, { employeeId: employee.id });
