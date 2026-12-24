@@ -1,6 +1,6 @@
 "use client";
 
-import { Grid3X3, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
+import { Grid3X3, Sprout, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
 import { SoulMark } from "@/components/experience/brand";
 import { setLocale } from "@/server/actions/prefs";
 import { markNotificationsRead } from "@/server/actions/notifications";
@@ -101,6 +101,7 @@ export function AppShell({
   const home = pick("خانه","Home");
   const destinations = [
     {href:"/",label:home,icon:House},
+    {href:"/growth",label:pick("عملکرد و رشد","Performance and growth"),icon:Sprout},
     ...workspaces.map(id=>({...ROUTES[id], label:t(ROUTES[id].key)})),
   ];
   const name = pick(user.name,user.nameEn);

@@ -162,6 +162,7 @@ model Employee {
   offboardingRequest OffboardingRequest?
   payrollRows        PayrollRow[]
   workReports        WorkReport[]
+  firstReview        FirstReview?
   announcementReads  AnnouncementRead[]
   onboardingLinks    OnboardingLink[]
   documents          EmployeeDocument[]
@@ -824,4 +825,22 @@ model MaturityAction {
   updatedAt     DateTime @updatedAt
 
   @@index([dimension])
+}
+
+// One initial review per employee. An empty relation means goal setting is due.
+model FirstReview {
+  employeeId String @id
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  stage String
+  goal String
+  measure String
+  due DateTime @db.Date
+  reflection String?
+  reflectionBy String?
+  feedback String?
+  development String?
+  followUp DateTime? @db.Date
+  outcome String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

@@ -30,7 +30,7 @@ for name, versions in manifest.items():
             print("Local build settings will be backed up and replaced:", name)
         else:
             bad.append(name)
-for name in ("prisma/schema.prisma", "prisma/events.sql"):
+for name in ("prisma/events.sql", "package.json", "package-lock.json", "scripts/document-image.mjs"):
     if digest(live / name) != digest(release / name):
         bad.append(name)
 if bad:
