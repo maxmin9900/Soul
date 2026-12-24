@@ -1,0 +1,481 @@
+@import "tailwindcss" source("..");
+
+/* ═══════════════ Soul Design System — Figma v2 ═══════════════
+   Light is the default. Keep the saved dark preference across visits.
+   Every colour is a token so both themes stay in step.                */
+
+@theme inline {
+  --color-bg: var(--soul-bg);
+  --color-elevated: var(--soul-elevated);
+  --color-card: var(--soul-card);
+  --color-primary: var(--soul-primary);
+  --color-fg: var(--soul-text);
+  --color-fg-2: var(--soul-text-secondary);
+  --color-fg-3: var(--soul-text-muted);
+  --color-line: var(--soul-border);
+  --font-vazir: "Vazirmatn Variable";
+  --font-sans: var(--font-vazir), Inter, system-ui, sans-serif;
+}
+
+:root {
+  --soul-bg: #20151f;
+  --soul-elevated: #291a26;
+  --soul-card: #31212d;
+  --soul-card-hover: #402735;
+  --soul-sidebar: #0e1119;
+  --soul-surface: rgba(255, 255, 255, 0.04);
+  --soul-surface-hover: rgba(255, 255, 255, 0.07);
+
+  --soul-primary: #e8164f;
+  --soul-primary-hover: #ff829c;
+  --soul-primary-subtle: rgba(232, 22, 79, 0.15);
+
+  --soul-border: rgba(255, 255, 255, 0.07);
+  --soul-border-strong: rgba(255, 255, 255, 0.13);
+
+  --soul-text: #fff7fb;
+  --soul-text-secondary: #e2d3dd;
+  --soul-text-muted: #bdaeb9;
+
+  --soul-filled: #10b981;
+  --soul-filled-bg: rgba(16, 185, 129, 0.12);
+  --soul-hiring: #f59e0b;
+  --soul-hiring-bg: rgba(245, 158, 11, 0.12);
+  --soul-vacant: #64748b;
+  --soul-vacant-bg: rgba(100, 116, 139, 0.12);
+
+  --soul-success: #10b981;
+  --soul-error: #ef4444;
+  --soul-warning: #f59e0b;
+  --soul-info: #e8164f;
+  --soul-ai: #8b5cf6;
+
+  --soul-radius: 6px;
+  --soul-radius-lg: 9px;
+  --soul-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --soul-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.soul-light {
+  --soul-bg: #f6f6f7;
+  --soul-elevated: #ffffff;
+  --soul-card: #ffffff;
+  --soul-card-hover: #fffbfb;
+  --soul-sidebar: #f0f0f5;
+  --soul-surface: rgba(0, 0, 0, 0.03);
+  --soul-surface-hover: rgba(0, 0, 0, 0.06);
+
+  --soul-primary: #e8164f;
+  --soul-primary-hover: #ad0d42;
+  --soul-primary-subtle: rgba(232, 22, 79, 0.1);
+
+  --soul-border: rgba(0, 0, 0, 0.07);
+  --soul-border-strong: rgba(0, 0, 0, 0.13);
+
+  --soul-text: #20151f;
+  --soul-text-secondary: #625962;
+  --soul-text-muted: #756c75;
+
+  --soul-filled: #059669;
+  --soul-filled-bg: rgba(5, 150, 105, 0.1);
+  --soul-hiring: #d97706;
+  --soul-hiring-bg: rgba(217, 119, 6, 0.1);
+  --soul-vacant: #475569;
+  --soul-vacant-bg: rgba(71, 85, 105, 0.1);
+
+  --soul-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  --soul-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--soul-bg);
+  color: var(--soul-text);
+  font-family: "Vazirmatn Variable", Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--soul-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--soul-border-strong);
+  border-radius: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--soul-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ───────────── Surfaces ───────────── */
+
+.soul-card {
+  background: var(--soul-card);
+  border: 1px solid var(--soul-border);
+  border-radius: var(--soul-radius-lg);
+}
+
+.soul-card-hover:hover {
+  background: var(--soul-card-hover);
+  border-color: var(--soul-border-strong);
+}
+
+.soul-panel {
+  background: var(--soul-elevated);
+  border: 1px solid var(--soul-border);
+  border-radius: var(--soul-radius-lg);
+}
+
+.soul-surface {
+  background: var(--soul-surface);
+  border: 1px solid var(--soul-border);
+  border-radius: var(--soul-radius);
+}
+
+/* ───────────── Controls ───────────── */
+
+.soul-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--soul-radius);
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.soul-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.soul-btn-primary {
+  background: var(--soul-primary);
+  color: #fff;
+}
+
+.soul-btn-primary:hover:not(:disabled) {
+  background: var(--soul-primary-hover);
+}
+
+.soul-btn-ghost {
+  background: var(--soul-surface);
+  border-color: var(--soul-border);
+  color: var(--soul-text-secondary);
+}
+
+.soul-btn-ghost:hover:not(:disabled) {
+  background: var(--soul-surface-hover);
+  color: var(--soul-text);
+}
+
+.soul-btn-danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+.soul-btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.soul-input,
+.soul-select,
+.soul-textarea {
+  width: 100%;
+  background: var(--soul-surface);
+  border: 1px solid var(--soul-border);
+  border-radius: var(--soul-radius);
+  color: var(--soul-text);
+  font-size: 13px;
+  font-family: inherit;
+  padding: 0 10px;
+  height: 34px;
+  transition: border-color 0.15s ease;
+}
+
+.soul-textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 8px 10px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.soul-input::placeholder,
+.soul-textarea::placeholder {
+  color: var(--soul-text-muted);
+}
+
+.soul-input:focus,
+.soul-select:focus,
+.soul-textarea:focus {
+  border-color: var(--soul-primary);
+  outline: none;
+}
+
+.soul-label {
+  display: block;
+  font-size: 11px;
+  color: var(--soul-text-secondary);
+  margin-bottom: 5px;
+}
+
+/* ───────────── Badges & status ───────────── */
+
+.soul-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+
+.badge-filled {
+  background: var(--soul-filled-bg);
+  color: var(--soul-filled);
+}
+
+.badge-hiring {
+  background: var(--soul-hiring-bg);
+  color: var(--soul-hiring);
+}
+
+.badge-vacant {
+  background: var(--soul-vacant-bg);
+  color: var(--soul-vacant);
+}
+
+.badge-approved {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.badge-pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+
+.badge-rejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.badge-draft {
+  background: rgba(100, 116, 139, 0.14);
+  color: #94a3b8;
+}
+
+.badge-active {
+  background: rgba(232, 22, 79, 0.14);
+  color: #60a5fa;
+}
+
+.badge-ai {
+  background: rgba(139, 92, 246, 0.14);
+  color: #a78bfa;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-filled {
+  background: var(--soul-filled);
+}
+
+.dot-hiring {
+  background: var(--soul-hiring);
+}
+
+.dot-vacant {
+  background: var(--soul-vacant);
+}
+
+/* Left rail on org nodes encodes position status at a glance. */
+.node-filled {
+  border-inline-start: 3px solid var(--soul-filled);
+}
+
+.node-hiring {
+  border-inline-start: 3px solid var(--soul-hiring);
+}
+
+.node-vacant {
+  border-inline-start: 3px solid var(--soul-vacant);
+}
+
+/* ───────────── Motion ───────────── */
+
+.animate-fade-in {
+  animation: soulFadeIn 0.2s ease;
+}
+
+@keyframes soulFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: soulSlideIn 0.24s ease;
+}
+
+@keyframes soulSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────────── Utilities ───────────── */
+
+.soul-scroll {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.truncate-1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Contain wide data at the component boundary. Keep the chart's pan surface independent. */
+body { height: 100dvh; }
+main { min-width: 0; }
+main :target { outline: 2px solid var(--soul-primary); outline-offset: -2px; scroll-margin-block: 1rem; }
+.soul-scroll > .soul-card, .soul-scroll > section { flex-shrink: 0; }
+.org-canvas { touch-action: none; }
+@media (max-width: 1023px) {
+  .report-nav { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px 12px; }
+  .report-nav > div { flex-direction: row; white-space: nowrap; }
+  .report-nav p { display: none; }
+  .org-canvas > p { display: none; }
+  .org-canvas button.w-6 { width: 36px; height: 36px; }
+  .soul-btn, [role=tab], #workspace-menu a { min-height: 38px; }
+  main :is(.soul-card, .soul-scroll, .grid > *, .workspace-heading > *) { min-width: 0; }
+  .workspace-heading { gap: 8px; }
+  .workspace-heading > div:last-child { max-width: 100%; }
+  .workspace-heading input, .filter-search input { min-width: 0; }
+  .soul-card :is(p, label), header section { overflow-wrap: anywhere; }
+  .soul-scroll table { white-space: nowrap; }
+  .soul-scroll > .flex-col { flex-shrink: 0; }
+}
+@media (max-width: 639px) {
+  main :is(.px-5, .px-6, .p-5, .p-6), .workspace-heading { padding-inline: 12px; }
+  .workspace-heading { padding-block: 9px; }
+  .workspace-heading > div:first-child { width: 100%; }
+  .workspace-heading > div:last-child { flex: 1 1 100%; }
+  .workspace-heading > div:last-child > * { flex: 1 1 auto; min-width: 0; }
+  .workspace-heading > div:last-child > .soul-btn { padding-inline: 8px; }
+  .workspace-heading > div:last-child > :is(.w-36,.w-40) { flex: 1 1 40%; }
+  main .soul-btn { font-size: 12px; height: auto; white-space: normal; line-height: 1.45; }
+  .flex:has(> .filter-search) { flex-wrap: wrap; }
+  .filter-search { flex-basis: 100%; }
+  .filter-search ~ :is(.w-36,.w-32) { flex: 1 1 30%; min-width: 0; }
+  main .grid.grid-cols-2:not(.keep-pair), main .grid.grid-cols-3 { grid-template-columns: minmax(0,1fr); }
+  .request-row { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .request-row > span:last-child { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .process-nav { overflow-x: auto; }
+  .process-nav button { min-width: 5rem; }
+  .soul-scroll > :is(.flex,.grid):not(.flex-col) { flex-wrap: wrap; }
+  .soul-scroll :is(input,textarea,select) { max-width: 100%; min-width: 0; }
+  main .soul-scroll > .overflow-hidden:has(> table), main div:has(>table) { overflow-x: auto; }
+  .soul-scroll :is(.soul-card,.soul-panel) { max-width: 100%; }
+}
+@media (max-height: 580px) {
+  main:has(.workspace-heading), main:has(.process-nav) { overflow-y: auto; }
+  main:has(.workspace-heading) > .h-full, main:has(.process-nav) > .h-full { min-height: 630px; }
+}
+@media (max-width: 639px) {
+  .profile-header > div:last-child { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .profile-header > div:last-child > button:last-child { margin-inline-start: auto; }
+  .onboard-heading, .interview-card > div:first-child { flex-wrap: wrap; gap: .5rem; }
+  .onboard-heading > span:nth-child(2), .interview-card > div:first-child > span:nth-child(2) { flex-basis: calc(100% - 52px); }
+  .request-row > span:first-child { flex-direction: row; width: 100% !important; }
+  .request-row > span:first-child > span { flex: 1; height: 4px !important; }
+  main span:not(.truncate,.truncate-1,.soul-badge) { overflow-wrap: anywhere; }
+}
+
+.org-canvas, .org-canvas * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+.org-canvas input, .org-canvas textarea { user-select: text; -webkit-user-select: text; }
+.soul-field-error { display: block; margin-top: 5px; font-size: 12px; line-height: 1.65; color: #fb8585; }
+.soul-light .soul-field-error { color: #b91c1c; }
+[aria-invalid="true"], form:has(> .soul-field-error) input:is([name="roles"], [name="departmentIds"]) {
+  outline: 2px solid #ef4444 !important;
+  outline-offset: 1px;
+  scroll-margin-block: 4rem;
+}
+label:has([required]) > .soul-label::after { content: " *"; color: #ef5656; }
+.soul-save-error {
+  position: fixed; z-index: 300; top: 12px; inset-inline: 8px; margin-inline: auto;
+  width: fit-content; max-width: min(94vw, 36rem); border: 1px solid #ef4444;
+  color: #fff; background: #991b1b; padding: 10px 16px; font-size: 13px;
+  border-radius: 10px; cursor: pointer;
+}

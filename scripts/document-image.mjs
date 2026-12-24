@@ -1,0 +1,49 @@
+import { execFile } from "node:child_process";
+
+// No uploaded filenames or other user-controlled strings are passed to the CLI.
+function decoder(data) {
+  if (data.subarray(0, 3).equals(Buffer.from([255,216,255]))) return "JPEG:-";
+  if (data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return "PNG:-";
+  if (data.toString("latin1",0,4)==="RIFF" && data.toString("latin1",8,12)==="WEBP") return "WEBP:-";
+  if (/^ftyp(heic|heix|heim|heis|mif1|avif)$/.test(data.toString("latin1",4,12))) return "HEIC:-";
+  return null;
+}
+const limits = ["-limit","thread","1","-limit","memory","640MiB","-limit","map","0",
+  "-limit","disk","0","-limit","list-length","4","-limit","width","36000","-limit","height","36000"];
+
+function magick(input, args) {
+  return new Promise((resolve,reject) => {
+    const child = execFile("magick", args, {
+      env: { PATH: process.env.PATH, OMP_NUM_THREADS:"1" },
+      encoding:"buffer", timeout:18000, killSignal:"SIGKILL", maxBuffer:12*1024*1024,
+    }, (err, output) => {
+      if (err) {
+        if (typeof err.code==="string" || err.killed) reject(new Error("IMAGE_UNAVAILABLE"));
+        else resolve(null);
+      } else resolve(output.length ? output : null);
+    });
+    child.stdin.on("error", () => {}); // The decoder may close stdin on invalid data.
+    child.stdin.end(input);
+  });
+}
+
+/** @param {Buffer} data @param {number} minimum @returns {Promise<Buffer|null>} */
+export async function documentPhoto(data, minimum) {
+  const format = decoder(data);
+  if (!format) return null;
+  const meta = await magick(data, ["identify","-quiet","-ping",...limits,"-format","%w %h %n",format]);
+  if (!meta || !/^\d+ \d+ 1$/.test(meta.toString())) return null;
+  const [w,h] = meta.toString().split(" ").map(Number);
+  if (Math.min(w,h)<minimum || w*h>36000000) return null;
+  const shrink = format === "JPEG:-" && Math.max(w,h)>2400 ? ["-define","jpeg:size=1850x1850"] : [];
+  return magick(data, [...limits,"-regard-warnings",...shrink,format,
+    "-auto-orient","-resize","1850x1850>","-background","white","-alpha","remove","-alpha","off",
+    "-colorspace","sRGB","-strip","-quality","93","JPEG:-"]);
+}
+
+/** @param {Buffer} photo @returns {Promise<Buffer>} */
+export async function ocrImage(photo) {
+  const result = await magick(photo, [...limits,"JPEG:-","-colorspace","Gray","-normalize","-strip","PNG:-"]);
+  if (!result) throw new Error("IMAGE_UNAVAILABLE");
+  return result;
+}

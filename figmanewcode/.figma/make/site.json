@@ -1,0 +1,10 @@
+{
+  "description": "Streamline product development by providing clear guidelines on structure, design, and user experience for teams to efficiently execute projects.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

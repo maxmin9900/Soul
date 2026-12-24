@@ -1,0 +1,84 @@
+/* Org chart connectors.
+   The tree is plain nested flex — each level draws its own stem and bus so
+   nodes of different heights still line up without any measuring. */
+
+.org-canvas {
+  cursor: grab;
+  background-image: radial-gradient(circle at 1px 1px, var(--soul-border) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+.org-canvas:active {
+  cursor: grabbing;
+}
+
+.org-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 80px;
+}
+
+.org-level {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 28px;
+}
+
+/* A child level hangs below its parent: the stem drops from the parent card. */
+.org-children {
+  position: relative;
+  margin-top: 34px;
+}
+
+.org-children::before {
+  content: "";
+  position: absolute;
+  top: -34px;
+  inset-inline-start: 50%;
+  width: 1px;
+  height: 34px;
+  background: var(--soul-border-strong);
+}
+
+.org-branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Each child in a level gets a stem up to the horizontal bus… */
+.org-children > .org-branch::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  inset-inline-start: 50%;
+  width: 1px;
+  height: 17px;
+  background: var(--soul-border-strong);
+}
+
+/* …and half a bus on each side; the outer halves are trimmed on the ends. */
+.org-children > .org-branch::after {
+  content: "";
+  position: absolute;
+  top: -17px;
+  inset-inline-start: -14px;
+  inset-inline-end: -14px;
+  height: 1px;
+  background: var(--soul-border-strong);
+}
+
+.org-children > .org-branch:first-child::after {
+  inset-inline-start: 50%;
+}
+
+.org-children > .org-branch:last-child::after {
+  inset-inline-end: 50%;
+}
+
+.org-children > .org-branch:only-child::after {
+  display: none;
+}

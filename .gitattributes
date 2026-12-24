@@ -1,0 +1,6 @@
+# Shell scripts run inside Linux containers. Without this, a checkout or
+# `git archive` on Windows hands them CRLF endings and the shebang becomes
+# `#!/bin/sh\r`, which the kernel reports as "no such file or directory".
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.dockerignore text eol=lf

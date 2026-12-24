@@ -1,0 +1,9 @@
+{
+  "name": "soul-migrate",
+  "private": true,
+  "dependencies": {
+    "prisma": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "tsx": "4.23.12"
+  }
+}

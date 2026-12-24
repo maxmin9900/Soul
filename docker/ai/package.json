@@ -1,0 +1,8 @@
+{
+  "name": "soul-ai",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.120.0",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,28 @@
+# BuildKit reads `<dockerfile-path>.dockerignore` in preference to the context-root .dockerignore,
+# which keeps this ignore list scoped to the API image without adding a file at the repo root.
+# Patterns are relative to the build context (the repo root):
+#   docker build -f api/Dockerfile -t soul-api .
+# Only `api/` and `prisma/schema.prisma` are needed inside the context.
+.git
+.gitignore
+node_modules
+**/node_modules
+api/dist
+api/.env
+api/.env.*
+!api/.env.example
+.next
+src
+public
+docs
+.vscode
+.idea
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.env*
+prisma/*.db*
+FIGMAfRONTCODE
+figmanewcode
+**/*.tsbuildinfo

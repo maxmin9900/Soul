@@ -1,0 +1,119 @@
+# Soul — production stack.
+#
+# Deliberately self-contained so it cannot disturb anything else on the host:
+#   • its own compose project (`soul`), bridge network and named volume
+#   • Postgres has NO published port — it is reachable only inside `soul-net`
+#     (the host already runs an unrelated Postgres on 127.0.0.1:5432)
+#   • only 6001 (web) and 6002 (api) are published
+#
+#   docker compose -p soul up -d --build
+
+name: soul
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: soul-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-soul}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-soul}
+    volumes:
+      - soul-db-data:/var/lib/postgresql/data
+    networks: [soul-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-soul} -d ${POSTGRES_DB:-soul}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    image: soul-migrate:latest
+    container_name: soul-migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-soul}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soul}?schema=public
+    networks: [soul-net]
+
+  ai:
+    build:
+      context: .
+      target: ai
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
+    restart: unless-stopped
+    networks: [soul-net]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:6003/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: soul-web:latest
+    container_name: soul-web
+    restart: unless-stopped
+    depends_on:
+      ai:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-soul}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soul}?schema=public
+      AVALAI_API_KEY: ${AVALAI_API_KEY:-}
+      AVALAI_MODEL: ${AVALAI_MODEL:-gpt-6-luna}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      # Set to true once the app is served over HTTPS behind a domain.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AI_SERVICE_URL: http://ai:6003
+    ports:
+      - "6001:3000"
+    networks: [soul-net]
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: soul-api:latest
+    container_name: soul-api
+    restart: unless-stopped
+    depends_on:
+      ai:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 6002
+      AI_SERVICE_URL: http://ai:6003
+      DATABASE_URL: postgresql://${POSTGRES_USER:-soul}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soul}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      API_KEYS: ${API_KEYS:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - "6002:6002"
+    networks: [soul-net]
+
+volumes:
+  soul-db-data:
+    name: soul-db-data
+
+networks:
+  soul-net:
+    name: soul-net
+    driver: bridge

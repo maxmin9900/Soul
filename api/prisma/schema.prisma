@@ -1,0 +1,827 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ═══════════════════════ Identity & Access ═══════════════════════
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String // Persian display name
+  nameEn       String // Latin display name
+  role         String // CEO | HR_MANAGER | DEPARTMENT_MANAGER | FINANCE_MANAGER | EMPLOYEE
+  isActive     Boolean    @default(true)
+  employee     Employee?  @relation(fields: [employeeId], references: [id])
+  employeeId   String?    @unique
+  departmentId String? // scope for DEPARTMENT_MANAGER
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+// ═══════════════════════ Workspace 1 — Organization ═══════════════════════
+//
+// Structural rule from the Organization PRD: the manager Position of a
+// Department/Team lives INSIDE that node, never as a separate child node.
+// `Position.kind` encodes which slot a position occupies.
+
+model Department {
+  id            String                       @id @default(cuid())
+  name          String // fa
+  nameEn        String
+  color         String                       @default("#2563EB")
+  sortOrder     Int                          @default(0)
+  teams         Team[]
+  positions     Position[] // the department-head position (kind = DEPT_HEAD)
+  templates     AccessProvisioningTemplate[]
+  documents     OrgDocumentDepartment[]
+  announcements AnnouncementDepartment[]
+  createdAt     DateTime                     @default(now())
+  updatedAt     DateTime                     @updatedAt
+}
+
+model Team {
+  id           String     @id @default(cuid())
+  name         String // fa
+  nameEn       String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId String
+  // Informational only — "Lead" is a field on the team, not a system role.
+  leadNote     String?
+  sortOrder    Int        @default(0)
+  positions    Position[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([departmentId])
+}
+
+model Position {
+  id             String  @id @default(cuid())
+  title          String // fa
+  titleEn        String
+  // CEO | DEPT_HEAD | TEAM_LEAD | MEMBER
+  kind           String  @default("MEMBER")
+  // VACANT | HIRING | FILLED
+  status         String  @default("VACANT")
+  jobDescription String?
+  note           String?
+  sortOrder      Int     @default(0)
+
+  team         Team?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId       String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId String?
+
+  employee        Employee?
+  hiringRequests  HiringRequest[]
+  templates       AccessProvisioningTemplate[]
+  onboardingLinks OnboardingLink[]
+  documents       OrgDocumentPosition[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teamId])
+  @@index([departmentId])
+}
+
+// ═══════════════════════ People ═══════════════════════
+
+model Employee {
+  id          String  @id @default(cuid())
+  name        String // fa
+  nameEn      String
+  email       String  @unique
+  phone       String?
+  avatar      String // initials
+  personnelNo String?
+
+  // Identity + bank data — owned by Workspace 4 (ESS); read-only in HR Ops.
+  nationalId  String?
+  bankAccount String?
+  sheba       String?
+  cardHolder  String?
+  birthDate   DateTime?
+  photoName   String?
+
+  // Scans the person uploads themselves; file names only, as elsewhere.
+  identityCheckedAt DateTime?
+  nationalCardFront String?
+  nationalCardBack  String?
+  birthCertificate  String?
+
+  position   Position? @relation(fields: [positionId], references: [id])
+  positionId String?   @unique
+
+  startDate        DateTime?
+  contractType     String    @default("FULL_TIME") // FULL_TIME | PART_TIME | CONTRACT
+  contractDuration String?
+  contractEndDate  DateTime?
+  salary           Int       @default(0)
+  probationSalary  Int       @default(0)
+  probationMonths  Int       @default(0)
+  benefits         String?
+  resumeSummary    String?
+
+  // ACTIVE (holds a position) | INACTIVE (holds none, assignable)
+  // | PENDING (profile created, the person has not completed their own details)
+  status String @default("PENDING")
+
+  user               User?
+  onboardingRecord   OnboardingRecord?
+  offboardingRequest OffboardingRequest?
+  payrollRows        PayrollRow[]
+  workReports        WorkReport[]
+  announcementReads  AnnouncementRead[]
+  onboardingLinks    OnboardingLink[]
+  documents          EmployeeDocument[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ═══════════════════════ Workspace 2 — Talent Acquisition ═══════════════════════
+//
+// ONE REQUEST → ONE CARD → ONE TIMELINE. A single HiringRequest carries
+// stages 1..5; it is never replaced by a per-stage entity.
+
+model HiringRequest {
+  id   String @id @default(cuid())
+  code String @unique // HR-024
+
+  position   Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  positionId String
+
+  // Snapshot so the card keeps its identity even if the org tree changes.
+  positionTitle    String
+  positionTitleEn  String
+  departmentName   String
+  departmentNameEn String
+  departmentId     String?
+  teamName         String?
+  teamNameEn       String?
+  employmentLevel  String? // Junior | Mid | Senior | Lead | Director | C-Level
+  employmentType   String? // FULL_TIME | PART_TIME | CONTRACT
+
+  reason      String // NEW_POSITION | REPLACEMENT
+  salaryRange String?
+  priority    String  @default("MEDIUM") // HIGH | MEDIUM | LOW
+
+  stage  Int    @default(1) // 1..5
+  // DRAFT | PENDING | APPROVED | REJECTED | CANCELLED | LOCKED | CLOSED
+  status String @default("PENDING")
+
+  requestedById     String?
+  requestedByName   String
+  requestedByNameEn String
+
+  // Who owns this hire end to end — distinct from whoever raised the request.
+  hiringOwnerId     String?
+  hiringOwnerName   String?
+  hiringOwnerNameEn String?
+  requestDate       DateTime  @default(now())
+  closedAt          DateTime?
+  cancelReason      String?
+
+  approvals      RequestApproval[]
+  jobDescription JobDescription?
+  candidates     Candidate[]
+  interviews     Interview[]
+  offer          Offer?
+  activities     Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([positionId])
+  @@index([stage])
+}
+
+// The approval chain is configurable per organization; each request snapshots it.
+model RequestApproval {
+  id        String        @id @default(cuid())
+  request   HiringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String
+  role      String // CEO | FINANCE_MANAGER | HR_MANAGER | DEPARTMENT_MANAGER
+  order     Int
+  status    String        @default("PENDING") // PENDING | APPROVED | REJECTED
+  actorName String?
+  note      String?
+  decidedAt DateTime?
+
+  @@index([requestId])
+}
+
+// Organization-wide approval chain configuration (single active row).
+model ApprovalConfiguration {
+  id        String   @id @default(cuid())
+  roles     String // JSON array of roles, in order
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model JobDescription {
+  id        String        @id @default(cuid())
+  request   HiringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String        @unique
+
+  jobTitle        String?
+  departmentName  String?
+  employmentType  String?
+  gender          String? // ANY | MALE | FEMALE
+  ageMin          Int?
+  ageMax          Int?
+  city            String?
+  address         String?
+  salaryMin       Int?
+  salaryMax       Int?
+  workLevel       String?
+  experienceYears Int?
+  fieldOfStudy    String?
+  minDegree       String?
+  description     String?
+  workDays        String?
+  workHours       String?
+  startDeadline   DateTime?
+  militaryStatus  String?
+  skills          String? // JSON array
+
+  // DRAFT | READY | PUBLISHED | PAUSED | CLOSED
+  status      String    @default("DRAFT")
+  channels    String    @default("[]") // JSON array of connector keys
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Candidate {
+  id        String        @id @default(cuid())
+  request   HiringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String
+
+  name   String
+  nameEn String
+  email  String
+  phone  String?
+  source String  @default("INTERNAL") // connector key the résumé arrived from
+
+  resumeText      String?
+  resumeSummary   String?
+  resumeSummaryEn String?
+  aiScore         Int     @default(0)
+  aiMatch         Int     @default(0)
+  aiStrengths     String? // JSON array
+  aiRisks         String? // JSON array
+  skills          String  @default("[]") // JSON array
+  experience      String?
+  education       String?
+
+  // NEW | RANKED | SELECTED | REJECTED | IN_INTERVIEW | FINAL | HIRED
+  status String  @default("NEW")
+  // Rejected candidates are hidden from the active list but never deleted.
+  hidden Boolean @default(false)
+
+  interviews Interview[]
+  events     CandidateEvent[]
+  tasks      CandidateTask[]
+  offer      Offer?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requestId])
+}
+
+model CandidateEvent {
+  id          String    @id @default(cuid())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String
+  type        String
+  title       String
+  titleEn     String
+  detail      String?
+  actor       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([candidateId])
+}
+
+model CandidateTask {
+  id          String    @id @default(cuid())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String
+  title       String
+  done        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([candidateId])
+}
+
+model Interview {
+  id          String        @id @default(cuid())
+  request     HiringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId   String
+  candidate   Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String
+
+  stageName     String
+  type          String // PHONE | ONLINE | IN_PERSON
+  interviewerId String?
+  interviewer   String
+  date          DateTime
+  startTime     String
+  endTime       String?
+  location      String?
+  meetingLink   String?
+  // SCHEDULED | COMPLETED | CANCELLED
+  status        String    @default("SCHEDULED")
+  notifiedAt    DateTime?
+
+  result     String? // PASS | FAIL | PENDING
+  score      Int?
+  strengths  String?
+  weaknesses String?
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requestId])
+  @@index([candidateId])
+}
+
+model Offer {
+  id          String        @id @default(cuid())
+  request     HiringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId   String        @unique
+  candidate   Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String        @unique
+
+  salary          Int
+  probationSalary Int       @default(0)
+  probationMonths Int       @default(0)
+  benefits        String?
+  startDate       DateTime
+  contractMonths  Int       @default(12)
+  contractType    String    @default("FULL_TIME")
+  // PENDING | SIGNED
+  status          String    @default("PENDING")
+  signedAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ═══════════════════════ Workspace 3 — HR Operations ═══════════════════════
+
+model AccessProvisioningTemplate {
+  id           String         @id @default(cuid())
+  name         String
+  department   Department?    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId String?
+  position     Position?      @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  positionId   String?
+  items        TemplateItem[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model TemplateItem {
+  id          String                     @id @default(cuid())
+  template    AccessProvisioningTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  templateId  String
+  type        String // SYSTEM | EQUIPMENT
+  label       String
+  labelEn     String
+  description String?
+
+  @@index([templateId])
+}
+
+model OnboardingRecord {
+  id         String   @id @default(cuid())
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId String   @unique
+
+  // IN_PROGRESS | COMPLETED
+  status      String    @default("IN_PROGRESS")
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  items OnboardingItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OnboardingItem {
+  id          String           @id @default(cuid())
+  record      OnboardingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  recordId    String
+  type        String // SYSTEM | EQUIPMENT | DOCUMENT
+  label       String
+  labelEn     String
+  description String?
+  checked     Boolean          @default(false)
+  checkedAt   DateTime?
+  // Equipment handover requires the employee's digital signature.
+  signature   String?
+  signedAt    DateTime?
+
+  @@index([recordId])
+}
+
+model OffboardingRequest {
+  id         String   @id @default(cuid())
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId String   @unique
+
+  source String // RESIGNATION | HR_DIRECT
+  // REQUESTED | APPROVED | SETTLEMENT
+  status String @default("REQUESTED")
+
+  requestDate  DateTime  @default(now())
+  approvedDate DateTime?
+  exitDate     DateTime?
+  notes        String?
+
+  items OffboardingItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OffboardingItem {
+  id        String             @id @default(cuid())
+  request   OffboardingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String
+  type      String // SYSTEM | EQUIPMENT | DOCUMENT
+  label     String
+  labelEn   String
+  checked   Boolean            @default(false)
+  checkedAt DateTime?
+
+  @@index([requestId])
+}
+
+model PayrollPeriod {
+  id     String @id @default(cuid())
+  year   Int
+  month  Int
+  label  String
+  // OPEN | CLOSED
+  status String @default("OPEN")
+
+  rows PayrollRow[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([year, month])
+}
+
+model PayrollRow {
+  id         String        @id @default(cuid())
+  period     PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  periodId   String
+  employee   Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId String
+
+  baseSalary  Int     @default(0)
+  bonus       Int     @default(0)
+  deductions  Int     @default(0)
+  finalAmount Int     @default(0)
+  // PAID | PENDING | DEFERRED
+  status      String  @default("PENDING")
+  notes       String?
+
+  paidAt DateTime?
+
+  @@unique([periodId, employeeId])
+  @@index([employeeId])
+}
+
+model EmployeeDocument {
+  id         String   @id @default(cuid())
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId String
+  title      String
+  fileName   String?
+  fileBytes Bytes?
+  kind       String   @default("DOCUMENT")
+  createdAt  DateTime @default(now())
+
+  @@index([employeeId])
+}
+
+// ═══════════════════════ Workspace 4 — Employee Self-Service ═══════════════════════
+
+// Unique, single-use link bound to one (Candidate, Position) pair, generated
+// when the contract closes at Stage 05.
+model OnboardingLink {
+  id    String @id @default(cuid())
+  token String @unique
+
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId  String
+  position    Position? @relation(fields: [positionId], references: [id])
+  positionId  String?
+  candidateId String?
+
+  // NEW | CONFIRMED | COMPLETED
+  status      String    @default("NEW")
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  // Step 1 of the profile wizard. The code lives here, so verification is real
+  // rather than a "this is me" button (Rule-02); changing the phone in step 2
+  // clears it and starts over (Rule-03).
+  phone         String?
+  otpCode       String?
+  otpExpiresAt  DateTime?
+  otpAttempts   Int       @default(0)
+  phoneVerified Boolean   @default(false)
+  // Furthest step reached, 1..4 — the wizard runs in order (Rule-04).
+  step          Int       @default(1)
+
+  @@index([employeeId])
+}
+
+model WorkReport {
+  id          String   @id @default(cuid())
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId  String
+  title       String
+  content     String?
+  fileName    String?
+  fileBytes Bytes?
+  periodLabel String?
+  createdAt   DateTime @default(now())
+
+  @@index([employeeId])
+}
+
+// ═══════════════════════ Workspace 6 — Settings ═══════════════════════
+
+model OrgDocument {
+  id       String  @id @default(cuid())
+  title    String
+  titleEn  String
+  // FILE | TEXT
+  kind     String  @default("TEXT")
+  content  String?
+  fileName String?
+  fileBytes Bytes?
+
+  departments OrgDocumentDepartment[]
+  positions   OrgDocumentPosition[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OrgDocumentDepartment {
+  document     OrgDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId   String
+  department   Department  @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId String
+
+  @@id([documentId, departmentId])
+}
+
+model OrgDocumentPosition {
+  document   OrgDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId String
+  position   Position    @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  positionId String
+
+  @@id([documentId, positionId])
+}
+
+model Announcement {
+  id         String  @id @default(cuid())
+  title      String
+  titleEn    String
+  body       String
+  bodyEn     String?
+  // ALL (entire organization, the default) | DEPARTMENT (a chosen set)
+  scope      String  @default("ALL")
+  authorName String?
+  fileName   String?
+  fileBytes Bytes?
+
+  departments AnnouncementDepartment[]
+  reads       AnnouncementRead[]
+
+  createdAt DateTime @default(now())
+}
+
+model AnnouncementDepartment {
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  announcementId String
+  department     Department   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId   String
+
+  @@id([announcementId, departmentId])
+}
+
+model AnnouncementRead {
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  announcementId String
+  employee       Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId     String
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, employeeId])
+}
+
+model Connector {
+  id          String    @id @default(cuid())
+  key         String    @unique // jobvision | jobinja | irantalent | eestekhdam | internal | crm ...
+  name        String
+  nameEn      String
+  // JOB_BOARD | ONBOARDING
+  category    String
+  // NUMBER_ID | QR_CODE
+  method      String    @default("NUMBER_ID")
+  // CONNECTED | PENDING | DISCONNECTED
+  status      String    @default("DISCONNECTED")
+  externalId  String?
+  qrToken     String?
+  connectedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MessageTemplate {
+  id      String  @id @default(cuid())
+  key     String  @unique
+  title   String
+  titleEn String
+  body    String
+  bodyEn  String
+  // SMS | EMAIL | IN_APP
+  channel String  @default("SMS")
+  event   String
+  enabled Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StatusDefinition {
+  id        String @id @default(cuid())
+  category  String // CANDIDATE | REQUEST | EMPLOYEE
+  key       String
+  label     String
+  labelEn   String
+  color     String @default("#64748B")
+  sortOrder Int    @default(0)
+
+  @@unique([category, key])
+}
+
+// ═══════════════════════ Cross-cutting ═══════════════════════
+
+model Activity {
+  id         String         @id @default(cuid())
+  request    HiringRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId  String?
+  entityType String         @default("HIRING_REQUEST")
+  entityId   String?
+  type       String
+  message    String
+  messageEn  String
+  actor      String?
+  createdAt  DateTime       @default(now())
+
+  @@index([requestId])
+  @@index([entityType, entityId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  titleEn   String
+  body      String?
+  bodyEn    String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+/* ═══════════════ Reports — HR maturity assessment ═══════════════ */
+
+/**
+ * The qualitative half of the model. Whether a process has a written policy,
+ * whether it is documented, whether anyone actually runs it — none of that can
+ * be read out of the other workspaces, so the HR manager records it here
+ * (Epic 01, Rule-02). One row per HR process.
+ */
+model ProcessEvidence {
+  id String @id @default(cuid())
+
+  // RECRUITMENT | ONBOARDING | PERFORMANCE | LEARNING | CAREER
+  // | COMPENSATION | ENGAGEMENT | RETENTION | EXIT
+  process String @unique
+
+  policyExists  Boolean   @default(false)
+  documented    Boolean   @default(false)
+  executed      Boolean   @default(false)
+  ownerName     String?
+  // ONGOING | MONTHLY | QUARTERLY | BIANNUAL | ANNUAL | AD_HOC
+  frequency     String?
+  lastExecution DateTime?
+
+  coverage      Int @default(0) // % of the organization reached
+  compliance    Int @default(0) // % adherence to the approved policy
+  effectiveness Int @default(0) // % judged effective
+
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
+/**
+ * A dated snapshot of the whole assessment, so an action's effect can be read
+ * off the next one (Epic 05, Rule-04).
+ */
+model MaturityAssessment {
+  id           String   @id @default(cuid())
+  takenAt      DateTime @default(now())
+  overallScore Int
+  overallLevel Int
+  targetLevel  Int
+  // Per-dimension percentages at that moment, as JSON.
+  scores       String
+  takenByName  String?
+
+  actions MaturityAction[]
+
+  @@index([takenAt])
+}
+
+/**
+ * Recommendation → Action → Owner → Deadline → Execution → Measurement.
+ * Each one hangs off a gap in a single dimension (Epic 05, Rule-01/02).
+ */
+model MaturityAction {
+  id        String @id @default(cuid())
+  dimension String
+
+  recommendation String
+  action         String
+  ownerName      String
+  deadline       DateTime
+  // NOT_STARTED | IN_PROGRESS | DONE
+  status         String @default("NOT_STARTED")
+
+  // Where the dimension stood when the action was raised, so the next
+  // assessment can say whether it moved.
+  baselineScore Int
+  completedAt   DateTime?
+
+  assessment   MaturityAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+  assessmentId String?
+
+  createdByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([dimension])
+}
