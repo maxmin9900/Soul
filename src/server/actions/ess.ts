@@ -5,7 +5,9 @@ import { slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
 import { attachment } from "../files";
 
 import { revalidatePath } from "next/cache";
-import { randomBytes, randomInt } from "crypto";
+import { grantWelcome,hasWelcome } from "../welcome";
+import { matches } from "@/lib/accounts";
+import { randomBytes } from "crypto";
 import { db } from "../db";
 import { audit, getSession } from "../auth";
 import {
@@ -39,7 +41,7 @@ function refresh(token?: string) {
 async function resolveEmployee(token?: string): Promise<string | null> {
   if (token) {
     const link = await db.onboardingLink.findUnique({ where: { token } });
-    return link?.employeeId ?? null;
+    return link && link.status !== "COMPLETED" && await hasWelcome(link) ? link.employeeId : null;
   }
   const user = await getSession();
   return user?.employeeId ?? null;
@@ -47,27 +49,16 @@ async function resolveEmployee(token?: string): Promise<string | null> {
 
 /* ═══════════════ Epic 01 — profile completion wizard ═══════════════ */
 
-const OTP_TTL_MS = 2 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
-/**
- * No SMS gateway is wired up, so this fixed code stands in for the one a
- * person would receive. Replace it with nothing at all once a gateway exists:
- * the generated code beside it is already the real path.
- */
-const DEMO_OTP = "123456";
-
-function sixDigits() {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
-}
-
 /**
  * The wizard runs both from the unique link and from self-service, so its
  * state needs somewhere to live in either case. With no token we reuse the
  * employee's link, creating one the first time they open the wizard.
  */
-async function wizardLink(token?: string) {
+async function wizardLink(token?: string, challenge=false) {
   if (token) {
-    return db.onboardingLink.findUnique({ where: { token }, include: { employee: true } });
+    const link=await db.onboardingLink.findUnique({ where: { token, status: { not: "COMPLETED" }, employee:{NOT:{user:{is:{isActive:false}}}} }, include: { employee: true } });
+    return link && (challenge || await hasWelcome(link)) ? link : null;
   }
   const user = await getSession();
   if (!user?.employeeId) return null;
@@ -85,17 +76,9 @@ async function wizardLink(token?: string) {
   });
 }
 
-/**
- * Step 1 (Rule-02): the link opens and a code goes to the phone on the
- * résumé. Passing a number here is the step-2 phone change (Rule-03), which
- * re-verifies before the new number is ever written to the profile.
- *
- * There is no SMS gateway wired up, so the code comes back to the caller and
- * the screen shows it. The verification itself is real: the code is generated
- * and checked server-side, expires, and is rate-limited.
- */
+// HR issues a code only after checking identity and the requested number.
 export async function requestOtp(token: string | undefined, phone?: string): Promise<ActionResult<{ phone: string }>> {
-  const link = await wizardLink(token);
+  const link = await wizardLink(token,true);
   if (!link) return fail("INVALID_LINK");
 
   const target = toLatinDigits(phone ?? link.phone ?? link.employee.phone ?? "").replace(/[\s()-]/g, "");
@@ -103,13 +86,15 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
   if (!isValidPhone(target)) return fail("BAD_PHONE");
 
   if (!allowed("otp:" + link.employeeId, 6)) return fail("TOO_MANY_REQUESTS");
-  const code = sixDigits();
+  if (link.phone === target && link.otpExpiresAt && link.otpExpiresAt > new Date()
+      && link.otpCode?.includes(".") && link.otpAttempts < OTP_MAX_ATTEMPTS)
+    return { ok:true, data:{phone:target} };
   await db.onboardingLink.update({
     where: { id: link.id },
     data: {
       phone: target,
-      otpCode: code,
-      otpExpiresAt: new Date(Date.now() + OTP_TTL_MS),
+      otpCode: "pending." + randomBytes(16).toString("hex"),
+      otpExpiresAt: new Date(Date.now() + 30 * 60_000),
       otpAttempts: 0,
       // A new number is unverified until its own code comes back (Rule-03).
       phoneVerified: false,
@@ -121,7 +106,7 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
 
 /** Step 1, the other half: without this the later steps stay shut (Rule-02). */
 export async function verifyOtp(token: string | undefined, code: string, phone: string): Promise<ActionResult> {
-  const link = await wizardLink(token);
+  const link = await wizardLink(token,true);
   if (!link) return fail("INVALID_LINK");
   if (link.otpAttempts >= OTP_MAX_ATTEMPTS) return fail("TOO_MANY_ATTEMPTS");
 
@@ -129,27 +114,30 @@ export async function verifyOtp(token: string | undefined, code: string, phone: 
       link.phone !== toLatinDigits(phone).replace(/[\s()-]/g, "")) return fail("NO_CODE");
   if (link.otpExpiresAt.getTime() < Date.now()) return fail("CODE_EXPIRED");
   const entered = toLatinDigits(code).trim();
-  if (entered !== link.otpCode && entered !== DEMO_OTP) {
-    await db.onboardingLink.update({ where: { id: link.id }, data: { otpAttempts: { increment: 1 } } });
+  if (link.otpCode.startsWith("pending.")) return fail("NO_CODE");
+  if (!matches(link.id,link.phone,entered,link.otpCode)) {
+    await db.onboardingLink.updateMany({ where: { id: link.id, otpCode:link.otpCode, otpAttempts:{lt:OTP_MAX_ATTEMPTS} }, data: { otpAttempts: { increment: 1 } } });
     return fail("BAD_CODE");
   }
 
-  await db.$transaction([
+  const verified = await db.$transaction([
     db.onboardingLink.update({
-      where: { id: link.id, otpCode: link.otpCode, phone: link.phone, otpAttempts: { lt: OTP_MAX_ATTEMPTS } },
+      where: { id: link.id, otpCode: link.otpCode, phone: link.phone, otpExpiresAt:{gt:new Date()}, otpAttempts: { lt: OTP_MAX_ATTEMPTS } },
       data: {
         phoneVerified: true,
         otpCode: null,
         otpExpiresAt: null,
         otpAttempts: 0,
         status: link.status === "NEW" ? "CONFIRMED" : link.status,
-        confirmedAt: link.confirmedAt ?? new Date(),
+        confirmedAt: new Date(),
         step: Math.max(link.step, 2),
       },
     }),
     // Only now does the verified number reach the profile (Rule-03).
     db.employee.update({ where: { id: link.employeeId }, data: { phone: link.phone ?? undefined } }),
-  ]);
+  ]).catch((err) => { if(err.code==="P2025") return null; throw err; });
+  if(!verified) return fail("NO_CODE");
+  if(token) await grantWelcome(verified[0]);
   await audit(null, "ess.otp.verify", "OnboardingLink", link.id);
   refresh(token);
   return OK;

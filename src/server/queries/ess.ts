@@ -1,4 +1,5 @@
 import "server-only";
+import { hasWelcome } from "../welcome";
 import { db } from "../db";
 
 export interface EssBoard {
@@ -326,9 +327,24 @@ export async function getEssBoard(employeeId: string, token?: string): Promise<E
 export async function getBoardByToken(token: string) {
   const link = await db.onboardingLink.findUnique({
     where: { token },
-    include: { employee: true },
+    include: { employee: {select:{phone:true,user:{select:{isActive:true}}}} },
   });
-  if (!link) return null;
+  if (!link || link.status === "COMPLETED" || link.employee.user?.isActive===false) return null;
+  if(!await hasWelcome(link)){
+    // Never serialize payroll, documents or saved identity data into a pre-verification response.
+    const phone=link.phone ?? link.employee.phone;
+    const locked:EssBoard={
+      employee:{id:"",name:"",nameEn:"",email:"",phone,avatar:"",nationalId:null,bankAccount:null,sheba:null,
+        positionTitle:null,positionTitleEn:null,departmentName:null,departmentNameEn:null,startDate:null,
+        contractType:"",contractDuration:null,status:"PENDING"},
+      wizard:{step:1,phoneVerified:false,phone,firstName:"",lastName:"",nameEn:"",email:"",photoName:null,
+        nationalId:null,birthDate:null,nationalCardFront:null,nationalCardBack:null,birthCertificate:null,
+        bankAccount:null,sheba:null,cardHolder:null,done:false},
+      token,profileComplete:false,identityConfirmed:false,announcements:[],personalFiles:[],documents:[],
+      workReports:[],payments:[],resignationSubmitted:false,tasks:[]
+    };
+    return locked;
+  }
   const board = await getEssBoard(link.employeeId, token);
   if (!board) return null;
 

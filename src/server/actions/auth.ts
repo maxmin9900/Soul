@@ -1,6 +1,7 @@
 "use server";
 import { isValidEmail } from "@/lib/validation";
 
+import { allowed } from "../avalai";
 import { redirect } from "next/navigation";
 import { db } from "../db";
 import { audit, createSession, destroySession, verifyPassword } from "../auth";
@@ -12,7 +13,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "EMPTY" };
 
-  if (!isValidEmail(email)) return { error: "INVALID" };
+  if (email.length>254 || password.length>256 || !isValidEmail(email) || !allowed("login:"+email,10)) return { error: "INVALID" };
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !user.isActive || !verifyPassword(password, user.passwordHash)) {
     await audit(user?.id ?? null, "auth.login.failed", "User", user?.id, { email });

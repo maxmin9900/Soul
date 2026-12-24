@@ -89,7 +89,7 @@ export function ProfileWizard({
       if (res.ok) {
         setError(null);
         after?.();
-        if (after) router.refresh();
+        if (after && !token) router.refresh();
       } else {
         const e = ERRORS[res.error ?? ""] ?? ERRORS.SAVE_FAILED;
         setError(e[locale]);
@@ -176,7 +176,7 @@ export function ProfileWizard({
               phone={phone}
               pending={pending}
               run={run}
-              onVerified={(verified) => { setPhone(verified); advance(2); }}
+              onVerified={(verified) => { if(token) { location.reload(); return; } setPhone(verified); advance(2); }}
             />
           ) : step === 2 ? (
             <BasicStep

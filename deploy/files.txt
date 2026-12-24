@@ -9,3 +9,15 @@ src/app/(app)/page.tsx
 src/app/api/growth/route.ts
 src/components/shell/app-shell.tsx
 tests/growth.test.ts
+src/app/(app)/accounts/page.tsx
+src/app/(app)/accounts/panel.tsx
+src/app/api/accounts/route.ts
+src/app/login/login-form.tsx
+src/components/ess/profile-wizard.tsx
+src/i18n/dictionary.ts
+src/lib/accounts.ts
+src/server/actions/auth.ts
+src/server/actions/ess.ts
+src/server/queries/ess.ts
+src/server/welcome.ts
+tests/accounts.test.ts

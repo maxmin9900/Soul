@@ -101,6 +101,7 @@ export function AppShell({
   const home = pick("خانه","Home");
   const destinations = [
     {href:"/",label:home,icon:House},
+    {href:"/accounts",label:pick("حساب و امنیت","Account security"),icon:Settings},
     {href:"/growth",label:pick("عملکرد و رشد","Performance and growth"),icon:Sprout},
     ...workspaces.map(id=>({...ROUTES[id], label:t(ROUTES[id].key)})),
   ];

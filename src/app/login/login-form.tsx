@@ -17,7 +17,6 @@ const COPY = {
     email: "ایمیل",
     password: "رمز عبور",
     submit: "ورود به سول",
-    demo: "حساب‌های نمایشی — رمز:",
     empty: "ایمیل و رمز عبور را وارد کنید.",
     invalid: "اطلاعات ورود نادرست است.",
     switch: "English",
@@ -28,20 +27,11 @@ const COPY = {
     email: "Email",
     password: "Password",
     submit: "Sign in to Soul",
-    demo: "Demo accounts — password:",
     empty: "Enter your email and password.",
     invalid: "Those credentials are not valid.",
     switch: "فارسی",
   },
 } as const;
-
-const DEMOS = [
-  { email: "ceo@soul.ir", fa: "مدیرعامل", en: "CEO" },
-  { email: "hr@soul.ir", fa: "منابع انسانی", en: "HR Director" },
-  { email: "dept@soul.ir", fa: "مدیر دپارتمان", en: "Dept Manager" },
-  { email: "finance@soul.ir", fa: "مدیر مالی", en: "CFO" },
-  { email: "emp@soul.ir", fa: "کارمند", en: "Employee" },
-];
 
 export function LoginForm({ locale }: { locale: Locale }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, undefined);
@@ -83,20 +73,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
         </Button>
       </ValidatedForm>
 
-      <details className="login-demo">
-        <summary>{locale==="fa"?"حساب‌های نمایشی":"Demo accounts"}</summary>
-        <p className="text-[11px] mb-2.5" style={{ color: "var(--soul-text-secondary)" }}>
-          {c.demo} <code dir="ltr" style={{ color: "var(--soul-primary-hover)" }}>soul1234</code>
-        </p>
-        <div className="flex flex-col gap-1.5">
-          {DEMOS.map((d) => (
-            <div key={d.email} className="flex items-center justify-between text-[11.5px]">
-              <code dir="ltr" style={{ color: "var(--soul-text)" }}>{d.email}</code>
-              <span style={{ color: "var(--soul-text-muted)" }}>{locale === "fa" ? d.fa : d.en}</span>
-            </div>
-          ))}
-        </div>
-      </details>
+
     </div>
   );
 }
