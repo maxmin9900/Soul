@@ -12,3 +12,29 @@ test("OCR requires multiple document-specific markers",()=>{
   assert.equal(identifyDocument("وزارت کشور سازمان ثبت احوال کارت را به اداره پست تحویل دهید").kind,"cardBack");
   assert.equal(identifyDocument("شناسنامه نام پدر نام مادر محل تولد").kind,"birthCertificate");
 });
+
+import {documentDate,localEvidence,visionEvidence} from "../src/lib/document-scan";
+test("Persian calendar, digits and invalid dates",()=>{
+ assert.equal(documentDate("۱۳۷۹/۰۱/۰۱"),"2000-03-20");
+ assert.equal(documentDate("۱۳۷۹/۱۲/۳۰"),"2001-03-20");
+ assert.equal(documentDate("۱۳۸۰/۱۲/۳۰"),undefined);
+ assert.equal(documentDate("1995-02-29"),undefined);
+});
+test("read only field values and keep the back free of personal data",()=>{
+ const result=localEvidence("کارت هوشمند ملی\nنام: سارا\nنام خانوادگی: راد\nنام پدر: رضا\nتاریخ تولد: ۱۳۷۹/۰۱/۰۱\nشماره ملی: ۱۲۳۴۵۶۷۸۹۱");
+ assert.equal(result.kind,"cardFront");
+ assert.deepEqual(result.fields,{firstName:"سارا",lastName:"راد",birthDate:"2000-03-20",nationalId:"1234567891"});
+ assert.deepEqual(visionEvidence({side:"cardBack",clear:true,labels:["سریال"],firstName:"سارا"}).fields,{});
+});
+test("incomplete or ambiguous cloud classifications cannot issue approval",()=>{
+ for(const item of [{side:"other"},{side:"cardFront",clear:true,labels:["نام","نام","نام"]},{side:"birthCertificate",clear:false,labels:["نام","پدر","مادر"]}])
+ assert.equal(visionEvidence(item).kind,null);
+});
+
+import {resolveEvidence} from "../src/lib/document-scan";
+test("reject unresolved conflicts and accept a whole number supported by two passes",()=>{
+ const reads=["1334567891","1234567891","1234567891"].map(id=>localEvidence("شماره ملی "+id+" نام پدر تاریخ تولد"));
+ assert.equal(resolveEvidence(reads.slice(0,2)).kind,null);
+ assert.equal(resolveEvidence(reads).fields.nationalId,"1234567891");
+ assert.equal(resolveEvidence([...reads,localEvidence("شناسنامه نام پدر نام مادر")]).kind,null);
+});

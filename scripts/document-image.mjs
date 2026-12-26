@@ -42,8 +42,11 @@ export async function documentPhoto(data, minimum) {
 }
 
 /** @param {Buffer} photo @returns {Promise<Buffer>} */
-export async function ocrImage(photo) {
-  const result = await magick(photo, [...limits,"JPEG:-","-colorspace","Gray","-normalize","-strip","PNG:-"]);
+export async function ocrImage(photo, pass = 0) {
+  const result = await magick(photo, [...limits,"JPEG:-","-colorspace","Gray",...(pass===0?["-normalize"]:[]),
+    ...(pass === 1 ? ["-resize","80%"] :
+        pass === 2 ? ["-resize","50%"] : []),
+    "-strip","PNG:-"]);
   if (!result) throw new Error("IMAGE_UNAVAILABLE");
   return result;
 }

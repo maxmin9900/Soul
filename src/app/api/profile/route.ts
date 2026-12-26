@@ -1,7 +1,7 @@
 import { MAX_DOCUMENT_BYTES } from "@/lib/validation";
 import { slots } from "@/lib/document-scan";
 import {
-  requestOtp, verifyOtp, saveBasicIdentity, scanIdentityPhoto,
+  referIdentity, requestOtp, verifyOtp, saveBasicIdentity, scanIdentityPhoto,
   saveIdentityDocuments, saveBankingDetails,
 } from "@/server/actions/ess";
 
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
           token, firstName:field("firstName"), lastName:field("lastName"),
           nameEn:field("nameEn"), email:field("email"), photoName:field("photoName"),
         }));
+      case "refer": return respond(await referIdentity(token));
       case "scan": {
         const file = form.get("file");
         const slot = slots.find(s => s === field("slot"));

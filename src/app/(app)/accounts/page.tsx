@@ -4,13 +4,13 @@ import {db} from "@/server/db";
 import {canManage} from "@/lib/accounts";
 import Panel,{type Row} from "./panel";
 
-export default async function Accounts({searchParams}:{searchParams:Promise<{person?:string}>}){
+export default async function Accounts({searchParams}:{searchParams:Promise<{person?:string;review?:string}>}){
   const user=await requireSession();
   const fa=await getLocale()==="fa";
   const name=(e:{name:string,nameEn:string})=>fa?e.name:e.nameEn||e.name;
   const rows:Row[]=[];
   const admin=canManage(user.role,"EMPLOYEE");
-  const {person}=await searchParams;
+  const {person,review}=await searchParams;
   const filter=typeof person==="string" && person ? person : undefined;
   if(admin){
     const requests=await db.onboardingLink.findMany({
@@ -27,6 +27,16 @@ export default async function Accounts({searchParams}:{searchParams:Promise<{per
     const accounts=await db.user.findMany({where:{employeeId:filter},select:{id:true,name:true,nameEn:true,email:true,isActive:true,role:true,employee:{select:{status:true}}},orderBy:{name:"asc"}});
     for(const a of accounts) if(a.id!==user.userId && canManage(user.role,a.role))
       rows.push({id:a.id,name:name(a),email:a.email,actions:a.isActive?["revoke","disable"]:a.employee?.status==="ACTIVE"?["enable"]:[]});
+  }
+  if(admin && filter && review==="documents" && filter!==user.employeeId){
+    const ticket=await db.notification.findFirst({where:{userId:user.userId,link:"/accounts?person="+filter+"&review=documents"}});
+    const employee=ticket && await db.employee.findUnique({where:{id:filter},select:{name:true,nameEn:true,email:true}});
+    if(employee) return <section className="space-y-4 p-5">
+      <h1 className="text-xl font-bold">{fa?"بررسی حضوری مدارک شناسایی":"In-person document review"}</h1>
+      <p>{name(employee)} · {employee.email}</p>
+      <p>{fa?"برای مشاهده اصل کارت ملی و شناسنامه با کارمند هماهنگ کنید. اطلاعات پرونده را با اصل مدارک تطبیق دهید و در ثبت تصویر خوانا به او کمک کنید. این درخواست به‌تنهایی تأیید هویت محسوب نمی‌شود.":"Arrange to see the original national card and birth certificate. Compare the employee details and assist with a clear scan. This request does not verify identity."}</p>
+      <a className="underline" href="/accounts">{fa?"حساب‌ها":"Accounts"}</a>
+    </section>;
   }
   if(admin && filter) return <div className="flex flex-col min-h-0">
     <a className="underline p-3" href="/accounts">{fa?"همه حساب‌ها":"All accounts"}</a>

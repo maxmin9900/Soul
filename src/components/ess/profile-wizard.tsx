@@ -7,7 +7,7 @@ import type { TKey } from "@/i18n/locale";
 import { useLocale } from "@/i18n/client";
 import { Button } from "@/components/ui/kit";
 import { CheckIcon } from "@/components/shell/icons";
-import { scanIdentityPhoto, requestOtp, saveBankingDetails, saveBasicIdentity, saveIdentityDocuments, verifyOtp } from "./profile-client";
+import { referIdentity, scanIdentityPhoto, requestOtp, saveBankingDetails, saveBasicIdentity, saveIdentityDocuments, verifyOtp } from "./profile-client";
 import { useRouter } from "next/navigation";
 import {
   checkDocumentImage, normalizeAccount, normalizeIban, normalizeHolder, toLatinDigits,
@@ -45,6 +45,9 @@ const ERRORS: Record<string, { fa: string; en: string }> = {
   BAD_PHONE: { fa: "شماره موبایل معتبر نیست.", en: "That mobile number is not valid." },
   BAD_SHEBA: { fa: "شماره شبا معتبر نیست.", en: "That IBAN is not valid." },
   MISSING_FIELDS: { fa: "فیلدهای الزامی را کامل کنید.", en: "Fill in the required fields." },
+  DATE_MISMATCH:{fa:"تاریخ تولد با مدرک هم‌خوانی ندارد. تاریخ یا تصویر را بررسی کنید.",en:"Birth date differs from the document."},
+  NAME_MISMATCH:{fa:"نام خوانده‌شده با مرحله قبل هم‌خوانی ندارد. اطلاعات را بررسی یا درخواست بررسی حضوری کنید.",en:"Name differs from step 2. Check the details or request HR review."},
+  REVIEW_LIMIT:{fa:"یک دقیقه صبر کنید.",en:"Please wait one minute."},
   MISSING_DOCUMENTS: { fa: "هر سه تصویر را تأیید کنید. اگر بیش از ۳۰ دقیقه گذشته، دوباره بارگذاری کنید.", en: "Upload all three images." },
 };
 
@@ -608,6 +611,15 @@ function DocumentsStep({
   // What reading the image found: confirmation, or a warning worth showing.
   const [scan, setScan] = useState<Record<string, ScanVerdict | "running" | undefined>>({});
 
+  const [referred,setReferred]=useState(false);
+  function record(key:string,v:ScanVerdict|"running"|undefined){
+    setScan(x=>({...x,[key]:v}));
+    if(v && v!=="running" && "receipt" in v && v.fields){
+      const {nationalId:id,birthDate:date}=v.fields;
+      if(id) setNationalId(old=>old||id);
+      if(date) setBirthDate(old=>old||date);
+    }
+  }
   const docMessage = (key: string) => {
     const problem = rejected[key];
     return problem ? t(`wz.doc.${problem}` as TKey) : null;
@@ -631,7 +643,7 @@ function DocumentsStep({
     <div className="flex flex-col gap-3.5">
       <label className="flex items-start gap-2 text-xs leading-6 p-3 rounded-xl bg-slate-400/10">
         <input type="checkbox" className="mt-1" checked={cloud} disabled={scanning} onChange={e => setCloud(e.target.checked)} />
-        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری جهت تشخیص نوع و خواندن کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service to check the document type and read the ID. By default, processing stays on the organization’s server."}
+        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری جهت تشخیص نوع و خواندن نام، نام خانوادگی، تاریخ تولد و کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service to check the document type and read the full name, birth date and national ID. By default, processing stays on the organization’s server."}
       </label>
       <h2 className="text-[15px] font-bold">{t("wz.docsTitle")}</h2>
 
@@ -645,7 +657,7 @@ function DocumentsStep({
             fileName={front}
             onPick={setFront}
             onReject={(p) => setRejected((r) => ({ ...r, front: p }))}
-            onScan={(v) => setScan((x) => ({ ...x, front: v }))}
+            onScan={v=>record("front",v)}
             scan={scan.front}
             slot="cardFront"
             invalid={Boolean(problems.front && (touched || rejected.front))}
@@ -656,7 +668,7 @@ function DocumentsStep({
             fileName={back}
             onPick={setBack}
             onReject={(p) => setRejected((r) => ({ ...r, back: p }))}
-            onScan={(v) => setScan((x) => ({ ...x, back: v }))}
+            onScan={v=>record("back",v)}
             scan={scan.back}
             slot="cardBack"
             invalid={Boolean(problems.back && (touched || rejected.back))}
@@ -674,7 +686,7 @@ function DocumentsStep({
           fileName={cert}
           onPick={setCert}
           onReject={(p) => setRejected((r) => ({ ...r, cert: p }))}
-          onScan={(v) => setScan((x) => ({ ...x, cert: v }))}
+          onScan={v=>record("cert",v)}
           scan={scan.cert}
           slot="birthCertificate"
           invalid={Boolean(problems.cert && (touched || rejected.cert))}
@@ -682,6 +694,13 @@ function DocumentsStep({
         />
       </div>
 
+      {(Object.values(scan).some(v=>v && v!=="running") || Object.values(rejected).some(Boolean)) &&
+        <div className="rounded-xl border p-3 text-xs leading-6" role="status">
+          {referred ? (locale==="fa"?"درخواست برای منابع انسانی ثبت شد. اصل مدارک را حضوری ارائه کنید.":"Request sent. Show original documents to HR in person.") :
+            <button type="button" className="underline" disabled={pending || scanning} onClick={()=>run(()=>referIdentity(token),()=>setReferred(true))}>
+              {locale==="fa"?"درخواست بررسی حضوری از منابع انسانی (بدون ارسال عکس)":"Request in-person HR review (no images sent)"}
+            </button>}
+        </div>}
       <WzField label={t("wz.nationalId")} required error={touched ? problems.nationalId : null}>
         <WzInput
           value={nationalId}
@@ -746,6 +765,8 @@ function UploadBox({
   error?: string | null;
 }) {
   const { t } = useLocale();
+  const [preview,setPreview]=useState("");
+  useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview)},[preview]);
   const filled = Boolean(fileName);
   const revision = useRef(0);
   return (
@@ -765,6 +786,7 @@ function UploadBox({
           if (!file) return;
           e.target.value = "";
           const current = ++revision.current;
+          setPreview("");
           onPick("");
           onReject(null);
           onScan("running");
@@ -776,6 +798,7 @@ function UploadBox({
               onScan(undefined);
               return;
             }
+            if(/^image\/(jpeg|webp|png)$/i.test(file.type)) setPreview(URL.createObjectURL(file));
             const result = await scanIdentityPhoto({ file, slot, token, cloud });
             if (revision.current !== current) return;
             if ("receipt" in result) onPick(file.name);
@@ -808,6 +831,7 @@ function UploadBox({
           {error}
         </span>
       ) : null}
+      {preview && <img src={preview} alt={label} className="max-h-28 max-w-full rounded-lg object-contain" />}
       {scan ? <ScanNote verdict={scan} /> : null}
     </label>
   );
@@ -822,6 +846,14 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
         {t("wz.scan.running")}
       </span>
     );
+  }
+  if(verdict.kind==="uncertain" || verdict.kind==="expired" || verdict.kind==="oversize"){
+    const msg={
+      uncertain:["نوع مدرک مشخص نشد. هر چهار گوشه و نوشته‌ها را با نور یکنواخت و بدون بازتاب ثبت کنید.","Could not identify document. Include all corners and avoid glare."],
+      expired:["دوباره وارد فرم شوید.","Please reopen the form and verify access."],
+      oversize:["حجم فایل از حد مجاز سرور بیشتر است.","Upload exceeds the server limit."]
+    }[verdict.kind];
+    return <span role="alert" className="soul-field-error">{msg[locale==="fa"?0:1]}</span>;
   }
   if (verdict.kind === "unavailable" || verdict.kind === "missingId" || verdict.kind === "busy") {
     const msg = verdict.kind === "missingId" ? ["کد ملی خوانده نشد. تصویر واضح‌تری از روی کارت بارگذاری کنید.", "ID unreadable. Upload a clearer photo of the front."]
@@ -840,6 +872,7 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
     return (
       <span className="text-[10px] leading-5" style={{ color: "var(--soul-filled)" }}>
         ✓ {t("wz.scan.readable")}
+        {verdict.fields && <span className="block break-words">{[verdict.fields.firstName,verdict.fields.lastName,verdict.fields.birthDate,verdict.fields.nationalId].filter(Boolean).join(" · ")}</span>}
       </span>
     );
   }

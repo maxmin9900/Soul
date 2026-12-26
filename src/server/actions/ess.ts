@@ -2,7 +2,7 @@
 import {grantProfile,profileAllowed} from "../profile-access";
 import { allowed } from "../avalai";
 import { inspectDocument, verifyScan } from "../recognition";
-import { slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
+import { normalizedName, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
 import { attachment } from "../files";
 
 import { revalidatePath } from "next/cache";
@@ -212,12 +212,23 @@ export async function saveBasicIdentity(input: {
   return OK;
 }
 
+export async function referIdentity(token?:string):Promise<ActionResult> {
+  const link=await wizardLink(token);
+  if(!link || link.step<3 || !await profileAllowed(link,token)) return fail("PHONE_NOT_VERIFIED");
+  if(!allowed("refer:"+link.employeeId,2)) return fail("REVIEW_LIMIT");
+  await db.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT id FROM "Employee" WHERE id=${link.employeeId} FOR UPDATE`;
+    await alertHR(tx,link.employeeId,"documents");
+  });
+  return OK;
+}
+
 /** Verify bytes before accepting a document. Only signed results can advance step 3. */
 export async function scanIdentityPhoto(input: {
   token?: string; file: Blob; name: string; slot: ScanSlot; cloud: boolean;
 }): Promise<ScanVerdict> {
   const link = await wizardLink(input.token);
-  if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "unavailable" };
+  if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "expired" };
   if (!allowed("ocr:" + link.employeeId, 15)) return { kind: "busy" };
   return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true);
 }
@@ -245,6 +256,9 @@ export async function saveIdentityDocuments(input: {
     const proof = receipt ? verifyScan(receipt, link.id, slot) : null;
     if (!proof || hashes.has(proof.hash)) return fail("MISSING_DOCUMENTS");
     if (proof.nationalId && proof.nationalId !== nationalId) return fail("ID_MISMATCH");
+    const f=proof.fields;
+    if(f?.birthDate && f.birthDate!==input.birthDate) return fail("DATE_MISMATCH");
+    if(f?.firstName && f.lastName && normalizedName(f.firstName+f.lastName)!==normalizedName(employee.name)) return fail("NAME_MISMATCH");
     hashes.add(proof.hash);
     names.push(proof.name);
   }

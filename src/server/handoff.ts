@@ -2,14 +2,16 @@ import type {Prisma} from "@prisma/client";
 import {nextStep} from "@/lib/handoff";
 
 type Tx=Prisma.TransactionClient;
-export async function alertHR(tx:Tx,id:string,kind:"hire"|"otp"|"account"){
+export async function alertHR(tx:Tx,id:string,kind:"documents"|"hire"|"otp"|"account"){
   const [title,titleEn,link]={
+    documents:["درخواست بررسی حضوری مدارک شناسایی","In-person document review requested","/accounts?person="+id+"&review=documents"],
     hire:["ورود نیروی جدید را پیگیری کنید","Follow up on a new hire","/onboarding?person="+id],
     otp:["درخواست احراز حضوری","Identity check requested","/accounts?person="+id],
     account:["پرونده تکمیل شد، حساب بسازید","Profile complete, create an account","/accounts?person="+id]
   }[kind];
   const users=await tx.user.findMany({where:{isActive:true,role:{in:["CEO","HR_MANAGER"]},
     OR:[{employeeId:null},{employeeId:{not:id}}]},select:{id:true}});
+  if(kind==="documents" && !users.length) throw Error("NO_REVIEWER");
   for(const u of users){
     const where={userId:u.id,link,title,read:false};
     if(!await tx.notification.findFirst({where,select:{id:true}}))

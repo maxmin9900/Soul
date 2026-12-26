@@ -82,3 +82,9 @@ src/lib/people-export.ts
 src/lib/people.ts
 src/server/people.ts
 tests/people.test.ts
+scripts/document-image.mjs
+src/app/api/profile/route.ts
+src/components/ess/profile-client.ts
+src/lib/document-scan.ts
+tests/identity.test.ts
+tests/upload-queue.test.ts

@@ -23,7 +23,12 @@ export const saveBasicIdentity: typeof actions.saveBasicIdentity = input => post
 export const saveBankingDetails: typeof actions.saveBankingDetails = input => post("bank",input);
 export const saveIdentityDocuments: typeof actions.saveIdentityDocuments = ({receipts,...data}) =>
   post("documents",{...data,...receipts});
+export const referIdentity=(token?:string)=>post("refer",{token});
+let scanQueue=Promise.resolve();
 export async function scanIdentityPhoto(input: {file:File; slot:ScanSlot; cloud:boolean; token?:string}): Promise<ScanVerdict> {
-  const result = await post("scan",{...input,cloud:String(input.cloud)});
+  const request=scanQueue.then(()=>post("scan",{...input,cloud:String(input.cloud)}));
+  scanQueue=request.then(()=>{},()=>{});
+  const result=await request;
+  if(result?.error==="TOO_LARGE") return {kind:"oversize"};
   return result?.kind ? result : {kind:"unavailable"};
 }
