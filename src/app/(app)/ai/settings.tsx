@@ -8,7 +8,7 @@ export default function Settings({config,fa,model,configured}:{config:AiPolicy,f
   const router=useRouter();
   const [busy,wait]=useState(false),[message,msg]=useState("");
   return <article>
-    <h2>{t("تنظیمات سازمان","Organization settings")} · AvalAI</h2>
+    <h2>{t("تنظیمات سازمان","Organization settings")}</h2>
     <p>{configured?t("کلید روی سرور تنظیم شده است.","Server key configured."):t("کلید روی سرور تنظیم نشده است.","No key on server.")}</p>
     <small>{t("با خاموش کردن مدل، راهنمای محلی و گزارش‌ها فعال می‌مانند. اسکن ابری به اجازه کاربر و فعال بودن مدل نیاز دارد. تعرفه ورودی و خروجی را با هم وارد کنید یا هر دو را خالی بگذارید.","Turning cloud off preserves local guides and reports. Vision needs separate user consent and cloud access. Provide both prices or leave both blank.")}</small>
     <button type="button" disabled={busy} onClick={async()=>{
@@ -16,11 +16,11 @@ export default function Settings({config,fa,model,configured}:{config:AiPolicy,f
       try{
         const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json","X-Soul-AI":"1"},
           body:JSON.stringify({action:"probe"})});
-        msg(r.ok?t("پاسخ واقعی AvalAI دریافت شد.","Verified a live response from AvalAI."):t("اتصال تأیید نشد. کلید، مدل و سقف مصرف را بررسی کنید.","Not verified. Check key, model and quota."));
+        msg(r.ok?t("پاسخ واقعی هوش مصنوعی دریافت شد.","Verified a live response from the cloud AI service."):t("اتصال تأیید نشد. کلید، مدل و سقف مصرف را بررسی کنید.","Not verified. Check key, model and quota."));
         router.refresh();
       }catch{msg(t("اتصال برقرار نشد.","Connection failed."));}
       finally{wait(false);}
-    }}>{t("آزمایش واقعی AvalAI (مصرف توکن)","Test AvalAI (uses tokens)")}</button>
+    }}>{t("آزمایش واقعی هوش مصنوعی (مصرف توکن)","Test the cloud AI service (uses tokens)")}</button>
     <form onSubmit={async e=>{
       e.preventDefault();if(busy)return;
       const form=e.currentTarget,data=new FormData(form);

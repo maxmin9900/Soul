@@ -15,14 +15,6 @@ function daysAgo(n: number) {
   return new Date(Date.now() - n * 86400000);
 }
 
-function initials(nameEn: string) {
-  return nameEn
-    .split(" ")
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-}
 
 async function main() {
   await db.orgDocument.updateMany({
@@ -81,7 +73,7 @@ async function main() {
           nameEn: "Sara Nazari",
           email: "sara.nazari@soul.ir",
           phone: "09121000010",
-          avatar: initials("Sara Nazari"),
+          avatar: "",
           personnelNo: "1010",
           positionId: position.id,
           startDate: daysAgo(900),
@@ -115,7 +107,7 @@ async function main() {
           nameEn: "Pouya Rastegar",
           email,
           phone: "09121234567",
-          avatar: initials("Pouya Rastegar"),
+          avatar: "",
           startDate: daysAgo(2),
           contractType: "FULL_TIME",
           contractDuration: "یک‌ساله",

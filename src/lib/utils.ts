@@ -43,18 +43,6 @@ export function daysBetween(a: Date | string, b: Date | string) {
   return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
 }
 
-export function initials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((s) => s[0])
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
 
 export function pct(part: number, total: number) {
   if (!total) return 0;

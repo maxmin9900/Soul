@@ -161,9 +161,9 @@ export function AppShell({
               </section>
             </>}
           </div>
-          <Assistant role={user.role} />
+          <Assistant key={JSON.stringify([user.userId,user.role,user.departmentId,user.employeeId])} role={user.role} userId={user.userId} />
           <div className="relative">
-            <button type="button" aria-label={name} aria-expanded={menuOpen} className="account-toggle" onClick={()=>{closeAll();setMenuOpen(!menuOpen);}}>{initials(name)}</button>
+            <button type="button" aria-label={name} aria-expanded={menuOpen} className="account-toggle" onClick={()=>{closeAll();setMenuOpen(!menuOpen);}}><UserRound aria-hidden size={19}/></button>
             {menuOpen && <>
               <button type="button" aria-label={t("close")} className="fixed inset-0 z-40 cursor-default" onClick={closeAll}/>
               <div className="account-panel">
@@ -191,9 +191,4 @@ export function AppShell({
       </div>
     </div>
   );
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((p) => p[0] ?? "").join("").toUpperCase() || "?";
 }

@@ -35,7 +35,7 @@ export async function analyzeResume(text:string,jd:JDContext,actorId:string|null
       if(Array.isArray(skills)){
         const hits=matchSkills(text,skills.slice(0,8).filter(s=>typeof s==="string"&&!sensitive.test(s))).hits;
         result.skills=hits;
-        if(hits.length) result.strengths.push("AvalAI · بررسی شود / Verify · "+hits.join("، "));
+        if(hits.length) result.strengths.push("بررسی شود / Verify · "+hits.join("، "));
       }
     }catch{ /* Only locally confirmed evidence may appear. */ }
     return result;

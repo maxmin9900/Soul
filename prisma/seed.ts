@@ -196,14 +196,6 @@ const ORG: DeptSpec[] = [
   },
 ];
 
-function initials(nameEn: string) {
-  return nameEn
-    .split(" ")
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-}
 
 async function main() {
   console.log("· clearing");
@@ -268,7 +260,7 @@ async function main() {
       nameEn: "Arash Karimi",
       email: "arash.karimi@soul.ir",
       phone: "09121000001",
-      avatar: "AK",
+      avatar: "",
       personnelNo: "1001",
       positionId: ceoPos.id,
       startDate: daysAgo(1500),
@@ -316,7 +308,7 @@ async function main() {
           nameEn: spec.head.emp.nameEn,
           email: spec.head.emp.email,
           phone: "0912" + Math.floor(1000000 + Math.random() * 8999999),
-          avatar: initials(spec.head.emp.nameEn),
+          avatar: "",
           personnelNo: String(1100 + employeesByEmail.size),
           positionId: headPos.id,
           startDate: daysAgo(900),
@@ -355,7 +347,7 @@ async function main() {
             nameEn: teamSpec.lead.emp.nameEn,
             email: teamSpec.lead.emp.email,
             phone: "0912" + Math.floor(1000000 + Math.random() * 8999999),
-            avatar: initials(teamSpec.lead.emp.nameEn),
+            avatar: "",
             personnelNo: String(1100 + employeesByEmail.size),
             positionId: leadPos.id,
             startDate: daysAgo(700),
@@ -390,7 +382,7 @@ async function main() {
               nameEn: member.emp.nameEn,
               email: member.emp.email,
               phone: "0912" + Math.floor(1000000 + Math.random() * 8999999),
-              avatar: initials(member.emp.nameEn),
+              avatar: "",
               personnelNo: String(1100 + employeesByEmail.size),
               positionId: pos.id,
               startDate: daysAgo(120 + memberSort * 40),
@@ -423,7 +415,7 @@ async function main() {
         nameEn: b.nameEn,
         email: b.email,
         phone: "0912" + Math.floor(1000000 + Math.random() * 8999999),
-        avatar: initials(b.nameEn),
+        avatar: "",
         personnelNo: String(1200 + employeesByEmail.size),
         startDate: daysAgo(400),
         contractType: "FULL_TIME",
@@ -448,7 +440,7 @@ async function main() {
       nameEn: "Pouya Rastegar",
       email: "pouya.rastegar@soul.ir",
       phone: "09121234567",
-      avatar: initials("Pouya Rastegar"),
+      avatar: "",
       personnelNo: String(1300 + employeesByEmail.size),
       startDate: daysAgo(2),
       contractType: "FULL_TIME",

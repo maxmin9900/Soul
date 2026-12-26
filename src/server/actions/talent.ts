@@ -706,7 +706,7 @@ export async function finalizeContract(requestId: string): Promise<ActionResult>
         nameEn: candidate.nameEn,
         email: candidate.email,
         phone: candidate.phone,
-        avatar: candidate.nameEn.split(" ").slice(0, 2).map((s) => s[0]).join("").toUpperCase(),
+        avatar: "",
         positionId: request.positionId,
         startDate: offer.startDate,
         contractType: offer.contractType,

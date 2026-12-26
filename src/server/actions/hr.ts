@@ -254,7 +254,7 @@ export async function addEmployee(input: {
         nameEn: input.nameEn.trim() || input.name.trim(),
         email: input.email.trim().toLowerCase(),
         phone: toLatinDigits(input.phone.trim()) || null,
-        avatar: (input.nameEn || input.name).trim().split(/\s+/).slice(0, 2).map((s) => s[0]).join("").toUpperCase(),
+        avatar: "",
         personnelNo: input.personnelNo || null,
         positionId: input.positionId,
         startDate: input.startDate ? new Date(input.startDate) : new Date(),

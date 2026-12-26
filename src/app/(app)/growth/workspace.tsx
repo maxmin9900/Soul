@@ -80,7 +80,7 @@ export default function Growth({fa,people,detail:d}:{fa:boolean,people:Person[],
  {day?<input {...attr} type="date" min={earliest} dir="ltr"/>:<textarea {...attr} maxLength={1500} rows={3}/>}
  {bad.includes(k)&&<small role="alert" className="text-red-500">{day?p("یک تاریخ معتبر از "+date(earliest)+" به بعد انتخاب کنید.","Choose a valid date from "+date(earliest)):p("حداقل ۵ نویسه بنویسید.","Enter at least 5 characters.")}</small>}
  {k==="development"&&<div className="my-3 space-y-2 rounded-xl bg-primary/5 p-3 text-sm">
- <p>{p("برای پیش‌نویس چهار هفته‌ای فقط مهارت انتخابی و زبان به AvalAI ارسال می‌شود.","Only the selected skill and language go to AvalAI for a four-week draft.")}</p>
+ <p>{p("برای پیش‌نویس چهار هفته‌ای فقط مهارت انتخابی و زبان به سرویس هوش مصنوعی ابری ارسال می‌شود.","Only the selected skill and language go to the cloud AI service for a four-week draft.")}</p>
  <select aria-label={p("مهارت","Skill")} className={ctl} disabled={busy} value={skill} onChange={e=>{choose(e.target.value);suggest("")}}>{skills.map((s,i)=><option key={s} value={s}>{fa?["ارتباط مؤثر","برنامه‌ریزی","همکاری","حل مسئله","مستندسازی"][i]:s}</option>)}</select>
  <button type="button" disabled={busy} className="soul-btn" onClick={()=>run("suggest")}><Sparkles size={16}/>{p("پیشنهاد دستیار","Get AI draft")}</button>
  {draft&&<><p className="whitespace-pre-wrap">{draft}</p><button type="button" className="soul-btn" onClick={()=>{set({...data,development:[data.development,draft].filter(Boolean).join("\n")});suggest("")}} disabled={busy||(data.development||"").length+draft.length>1499}>{p("افزودن به متن برای ویرایش","Append to editable plan")}</button></>}</div>}</div>})}

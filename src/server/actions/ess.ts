@@ -178,7 +178,7 @@ export async function saveBasicIdentity(input: {
         name,
         nameEn: input.nameEn.trim() || undefined,
         email,
-        avatar: initialsOf(name),
+        avatar: "",
         photoName: input.photoName?.trim() || undefined,
       },
     }),
@@ -281,11 +281,7 @@ export async function saveBankingDetails(input: {
   return OK;
 }
 
-/** Two initials, the same shape the seed and HR use. */
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).trim() || name.slice(0, 2);
-}
+
 
 export async function markAnnouncementRead(announcementId: string, token?: string): Promise<ActionResult> {
   const employeeId = await resolveEmployee(token);

@@ -1,5 +1,6 @@
 "use client";
 
+import { UserRound as ProfileIcon } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { WizardState } from "@/server/queries/ess";
 import type { TKey } from "@/i18n/locale";
@@ -495,7 +496,6 @@ function BasicStep({
   const [touched, setTouched] = useState(false);
 
   const changed = nextPhone.trim() !== phone.trim();
-  const initials = ((firstName[0] ?? "") + (lastName[0] ?? "")).trim() || "?";
 
   const problems = {
     firstName: firstName.trim() ? null : t("wz.required"),
@@ -514,7 +514,7 @@ function BasicStep({
           className="w-12 h-12 rounded-full flex items-center justify-center text-[15px] font-bold text-white shrink-0"
           style={{ background: "linear-gradient(135deg, var(--soul-primary), var(--ruby))" }}
         >
-          {initials}
+          <ProfileIcon aria-hidden size={23}/>
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[12.5px] font-semibold truncate">{`${firstName} ${lastName}`.trim() || t("wz.photo")}</p>
@@ -629,7 +629,7 @@ function DocumentsStep({
     <div className="flex flex-col gap-3.5">
       <label className="flex items-start gap-2 text-xs leading-6 p-3 rounded-xl bg-slate-400/10">
         <input type="checkbox" className="mt-1" checked={cloud} disabled={scanning} onChange={e => setCloud(e.target.checked)} />
-        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به AvalAI جهت تشخیص نوع و خواندن کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to AvalAI to check the document type and read the ID. By default, processing stays on the organization’s server."}
+        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری جهت تشخیص نوع و خواندن کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service to check the document type and read the ID. By default, processing stays on the organization’s server."}
       </label>
       <h2 className="text-[15px] font-bold">{t("wz.docsTitle")}</h2>
 

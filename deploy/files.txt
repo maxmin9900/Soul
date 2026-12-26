@@ -61,3 +61,9 @@ src/server/recognition.ts
 tests/ai-core.test.ts
 src/app/api/ai/internal/route.ts
 src/server/ai/client.ts
+prisma/seed.ts
+prisma/topup.ts
+src/components/ui/kit.tsx
+src/lib/utils.ts
+src/server/queries/talent.ts
+tests/chat-history.integration.cjs

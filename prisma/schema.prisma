@@ -10,6 +10,7 @@ datasource db {
 // ═══════════════════════ Identity & Access ═══════════════════════
 
 model User {
+  assistantChats AssistantChat[]
   id           String     @id @default(cuid())
   email        String     @unique
   passwordHash String
@@ -128,7 +129,7 @@ model Employee {
   nameEn      String
   email       String  @unique
   phone       String?
-  avatar      String // initials
+  avatar      String // legacy avatar field
   personnelNo String?
 
   // Identity + bank data — owned by Workspace 4 (ESS); read-only in HR Ops.
@@ -933,4 +934,28 @@ model AiRun {
   reserved Int @default(0)
   createdAt DateTime @default(now())
   @@index([createdAt])
+}
+
+model AssistantChat {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scope String
+  title String
+  updatedAt DateTime @updatedAt
+  turns AssistantTurn[]
+  @@index([ownerId, scope, updatedAt])
+}
+
+model AssistantTurn {
+  id Int @id @default(autoincrement())
+  chatId String
+  chat AssistantChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  question String
+  answer String
+  language String
+  mode String
+  sources Json
+  createdAt DateTime @default(now())
+  @@index([chatId, id])
 }

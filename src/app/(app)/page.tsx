@@ -1,3 +1,4 @@
+import { UserRound as ProfileIcon } from "lucide-react";
 import Link from "next/link";
 import { ArrowRight, Bell, BriefcaseBusiness, CheckCheck, ChevronRight, ClipboardList, CreditCard, FileText, Inbox, Megaphone, Network, UsersRound, ChartColumn, UserRound, Settings } from "lucide-react";
 import { getSession } from "@/server/auth";
@@ -59,7 +60,7 @@ export default async function HomePage() {
       </div>
       <div className="desk-stack">
         <section className="soul-card my-card">
-          <div className="profile-summary"><span>{name.split(" ").slice(0,2).map(n=>n[0]).join("")}</span>
+          <div className="profile-summary"><span><ProfileIcon aria-hidden size={25}/></span>
             <div><h3>{name}</h3><p>{t(("role."+user.role) as TKey)}</p></div></div>
           <Link className="soul-btn soul-btn-primary" href="/me?tab=profile"><UserRound size={16}/>{p("پروفایل من","My profile")}</Link>
         </section>

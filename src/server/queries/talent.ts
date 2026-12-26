@@ -263,7 +263,7 @@ export async function getTalentBoard(user: SessionUser): Promise<TalentBoard> {
       aiScore: c.aiScore,
       aiMatch: c.aiMatch,
       skills: parseJson<string[]>(c.skills, []),
-      strengths: parseJson<string[]>(c.aiStrengths, []),
+      strengths: parseJson<string[]>(c.aiStrengths, []).map(text=>text.replace(/^AvalAI · /i,"")),
       risks: parseJson<string[]>(c.aiRisks, []),
       resumeSummary: c.resumeSummary,
       resumeSummaryEn: c.resumeSummaryEn,

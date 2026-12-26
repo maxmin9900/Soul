@@ -1,9 +1,10 @@
 "use client";
 
+import { UserRound as ProfileIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useFieldError, formatNumericInput } from "./validated-form";
 import { amountNames, formatAmount } from "@/lib/validation";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { XIcon } from "@/components/shell/icons";
 
 /* ─────────────── Button ─────────────── */
@@ -94,7 +95,7 @@ export function Avatar({
         background: color ?? "var(--soul-primary)",
       }}
     >
-      {initials(name)}
+      <ProfileIcon aria-label={name} size={Math.round(size * 0.58)}/>
     </span>
   );
 }
