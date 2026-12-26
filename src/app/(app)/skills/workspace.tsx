@@ -6,6 +6,7 @@ import type {skillBoard} from "@/server/competencies";
 import {categories,gap,skillKey} from "@/lib/competencies";
 import {localDay} from "@/lib/growth";
 import "./skills.css";
+import Coach from "./coach";
 
 type Board=Awaited<ReturnType<typeof skillBoard>>;
 type Tab="profile"|"career"|"plans"|"matrix"|"framework";
@@ -176,7 +177,13 @@ export default function Workspace({board,fa,first}:{board:Board,fa:boolean,first
         </article>}
         {!d.active&&<p>{t("برای ارسال نتیجه، حساب کارمند باید فعال شود.","Activate the employee account to submit outcomes.")}</p>}
         <article><h2>{t("برنامه توسعه فردی","Individual development plan")} · {activePlans.length} {t("باز","active")}</h2>
-          <form key={String(fromReview)} onSubmit={submit("plan",{source:fromReview?"REVIEW":"SKILL"})}>
+          {chosen&&<Coach key={chosen} id={d.id} skillId={chosen} fa={fa} apply={draft=>{
+            const form=document.getElementById("learning-form") as HTMLFormElement;
+            for(const field of ["activity","measure"] as const) (form.elements.namedItem(field) as HTMLTextAreaElement).value=draft[field];
+            (form.elements.namedItem("level") as HTMLSelectElement).value=String(draft.target);
+            form.scrollIntoView({block:"center"});
+          }}/>}
+          <form id="learning-form" key={String(fromReview)} onSubmit={submit("plan",{source:fromReview?"REVIEW":"SKILL"})}>
             {skillPicker(chosen,true)}
             <div key={chosen}>{levels(plannedLevel??req(chosen,future)??req(chosen),1)}</div>
             {date(fromReview?review?.followUp:null)}

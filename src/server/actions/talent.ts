@@ -309,7 +309,7 @@ export async function draftJobDescriptionWithAI(requestId: string): Promise<Acti
     team: request.teamName,
     level: request.employmentLevel,
     employmentType: request.employmentType,
-  });
+  },user.userId);
   await audit(user.userId, "jd.aiDraft", "HiringRequest", requestId);
   return { ok: true, data: draft };
 }
@@ -391,12 +391,13 @@ export async function addCandidate(input: {
   if (await db.candidate.findFirst({ where: { requestId: request.id, email: { equals: email, mode: "insensitive" },
     ...(editing ? { id: { not: editing.id } } : {}) } })) return fail("DUPLICATE_CANDIDATE");
   const resumeText = input.resumeText.trim();
-  const analysis = resumeText && resumeText !== editing?.resumeText ? await analyzeResume(resumeText, {
+  const requirements=await db.skillRequirement.findMany({where:{positionId:request.positionId},select:{skill:{select:{label:true}}}});
+  const analysis = resumeText ? await analyzeResume(resumeText, {
     jobTitle: request.positionTitle, department: request.departmentName,
     description: request.jobDescription.description,
-    skills: parseJson<string[]>(request.jobDescription.skills ?? "[]", []),
+    skills: [...requirements.map(r=>r.skill.label), ...parseJson<string[]>(request.jobDescription.skills ?? "[]", [])],
     experienceYears: request.jobDescription.experienceYears, minDegree: request.jobDescription.minDegree,
-  }, input.name) : null;
+  }, user.userId) : null;
   const data = {
     name: input.name.trim(), nameEn: input.nameEn.trim() || input.name.trim(), email,
     phone: input.phone ? toLatinDigits(input.phone.trim()) : null,
@@ -429,6 +430,7 @@ export async function decideCandidate(candidateId: string, decision: "SELECT" | 
   await assertRequestAccess(user, candidate.requestId);
   if (candidate.request.status !== "APPROVED" || candidate.request.stage !== 3) return fail("REQUEST_LOCKED");
 
+  if(!["SELECT","REJECT","RESTORE"].includes(decision)) return fail("INVALID_INPUT");
   const map = {
     SELECT: { status: "SELECTED", hidden: false, fa: "برای مرحله مصاحبه انتخاب شد", en: "Selected for interviews" },
     REJECT: { status: "REJECTED", hidden: true, fa: "رد شد", en: "Rejected" },

@@ -1,4 +1,5 @@
 import { getSession } from "@/server/auth";
+import {localRun} from "@/server/ai/meter";
 import { allowed, complete } from "@/server/avalai";
 import { growthBoard, saveReview } from "@/server/growth";
 import { skills } from "@/lib/growth";
@@ -24,10 +25,16 @@ export async function POST(request:Request) {
       // Only a fixed skill label and language leave the server.
       const lang=await getLocale();
       const draft=await complete("Write a concise 4-week practice plan in "+(lang==="fa"?"Persian":"English")+
-        ". Give one measurable action per week and a success criterion. Plain text, under 900 characters. No personal judgments.",input.skill);
+        ". Give one measurable action per week and a success criterion. Plain text, under 900 characters. No personal judgments.",input.skill,"growth",user.userId);
       if(draft.length>1500) return reply(503);
       return reply(200,{draft});
-    } catch {return reply(503);}
+    } catch {
+      await localRun("growth",user.userId);
+      const fa=await getLocale()==="fa";
+      const draft=fa?`الگوی محلی · ${input.skill} — هفته اول یک نمونه پایه ثبت کنید. هفته دوم دو تمرین عملی انجام دهید. هفته سوم بازخورد مدیر را اعمال کنید. هفته چهارم دو نمونه قبل و بعد را مقایسه کنید. معیار موفقیت، تأیید دو نمونه بر اساس معیار توافق‌شده است.`:
+        `Local template · ${input.skill}. Week 1 record a baseline. Week 2 complete two tasks. Week 3 apply feedback. Week 4 compare before and after. Success requires two examples meeting the agreed criteria.`;
+      return reply(200,{draft});
+    }
   }
   if(input.action!=="save" || !input.data || typeof input.data!=="object" || Array.isArray(input.data)) return reply(400);
   try{

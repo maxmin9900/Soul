@@ -531,6 +531,7 @@ export function Stage3({ request, board, run, pending, canDecideCandidate, actio
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <p className="col-span-full text-xs">{pick("در تحلیل جدید درصد، میزان ذکر مهارت‌ها در رزومه است. صفر می‌تواند به معنی نبود معیار باشد. انتخاب و رد با شماست.","New scores show skill mentions. Zero may indicate missing criteria. A human makes every selection decision.")}</p>
         <MiniStat value={num(counts.total)} label={t("ta.candidatesTotal")} />
         <MiniStat value={num(counts.matched)} label={t("ta.aiMatched")} tone="var(--soul-ai)" />
         <MiniStat value={num(counts.selected)} label={t("ta.selected")} tone="var(--soul-filled)" />

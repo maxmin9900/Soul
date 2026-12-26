@@ -1,4 +1,6 @@
 import "server-only";
+import {reserve,finish,type Feature} from "./ai/meter";
+import {sensitive} from "@/lib/ai-core";
 
 const calls = new Map<string, { count: number; until: number }>();
 export function allowed(key: string, limit = 12) {
@@ -12,9 +14,15 @@ export function allowed(key: string, limit = 12) {
   return ++current.count <= limit;
 }
 
-export async function complete(system: string, input: string, image?: Buffer): Promise<string> {
+export async function complete(system: string, input: string, feature:Feature, actorId:string|null, image?: Buffer): Promise<string> {
   const key = process.env.AVALAI_API_KEY;
   if (!key) throw new Error("NOT_CONFIGURED");
+  if(!image && sensitive.test(input)) throw new Error("PRIVATE");
+  const max=image?700:1100;
+  const ticket=await reserve(feature,actorId,Buffer.byteLength(system+input)+max+128+(image?4096:0));
+  if(!ticket) throw new Error("LIMIT");
+  let ok=false,usage:unknown;
+  try{
   const content = image ? [
     { type: "text", text: input },
     { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image.toString("base64") } },
@@ -22,11 +30,15 @@ export async function complete(system: string, input: string, image?: Buffer): P
   const response = await fetch("https://api.avalai.ir/v1/chat/completions", {
     method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-    body: JSON.stringify({ model: process.env.AVALAI_MODEL || "gpt-6-luna",
-      messages: [{ role: "system", content: system }, { role: "user", content }], max_completion_tokens: image ? 700 : 1100 }),
+    body: JSON.stringify({ model: ticket.run.model,
+      messages: [{ role: "system", content: system }, { role: "user", content }], max_completion_tokens: max }),
   });
   if (!response.ok) throw new Error("PROVIDER_UNAVAILABLE");
-  const answer = (await response.json()).choices?.[0]?.message?.content;
+  const data=await response.json();
+  usage=data.usage;
+  const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("EMPTY");
+  ok=true;
   return answer.trim();
+  } finally { await finish(ticket,ok,usage); }
 }

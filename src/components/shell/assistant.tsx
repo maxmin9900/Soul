@@ -17,6 +17,10 @@ export function Assistant({role}: {role:Role}) {
   const [error,setError] = useState("");
   const title = pick("دستیار Soul","Soul assistant");
   const suggestions = [
+    ...(role==="CEO"||role==="HR_MANAGER"||role==="DEPARTMENT_MANAGER"?[
+      pick("تعداد کارکنان فعال","How many active employees?"),pick("شکاف مهارتی تیم","Team skill gaps")
+    ]:role==="FINANCE_MANAGER"?[pick("تعداد درخواست جذب","How many hiring requests?")]:[
+      pick("شکاف مهارتی من","My skill gaps"),pick("برنامه یادگیری من","My learning plans")]),
     pick("شبا را با IR وارد کنم یا بدون آن؟","How do I enter an IBAN?"),
     pick("چطور فایل PDF را دانلود کنم؟","How do I download a PDF?"),
     pick("چطور گزارش کار ثبت کنم؟","How do I submit a work report?"),
@@ -35,7 +39,7 @@ export function Assistant({role}: {role:Role}) {
     const message = (fa:string,en:string)=>lang==="en" ? en : fa;
     setError(""); setPending(question); setText("");
     try {
-      const response = await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},
+      const response = await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json","X-Soul-Assistant":"1"},
         body:JSON.stringify({question,previous,locale:lang})});
       if(!response.ok) {
         setError(response.status===422 ? message("اطلاعات شخصی، شماره‌ها و کلیدها را حذف کنید.","Remove private numbers, email and keys.") :

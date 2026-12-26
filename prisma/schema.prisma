@@ -910,3 +910,27 @@ model LearningPlan {
   updatedAt DateTime @updatedAt
   @@index([employeeId,status])
 }
+
+model AiPolicy {
+  id Int @id
+  enabled Boolean @default(true)
+  model String @default("")
+  dailyCalls Int @default(100)
+  dailyTokens Int @default(150000)
+  inputRate Float?
+  outputRate Float?
+}
+
+model AiRun {
+  id String @id @default(cuid())
+  actorId String?
+  feature String
+  model String
+  status String
+  inputTokens Int?
+  outputTokens Int?
+  estimatedCost Float?
+  reserved Int @default(0)
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}

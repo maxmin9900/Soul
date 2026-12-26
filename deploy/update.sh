@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upgrade only the web service of an existing Soul installation.
+# Upgrade the web and internal AI services of an existing Soul installation.
 set -Eeuo pipefail
 umask 077
 release="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -13,6 +13,11 @@ flock -n 8 || { echo 'A Soul update is already running.'; exit 1; }
 docker compose config -q
 [[ "$(docker inspect soul-web --format '{{index .Config.Labels "com.docker.compose.service"}} {{.Config.Image}}')" == "web soul-web:latest" ]] || { echo "Expected existing soul-web using soul-web:latest"; exit 1; }
 old="$(docker inspect soul-web --format '{{.Image}}')"
+ai_container="$(docker compose ps -q ai)"
+[[ -n "$ai_container" ]] || { echo "Expected a running local AI service."; exit 1; }
+ai_name="$(docker inspect "$ai_container" --format '{{.Config.Image}}')"
+[[ "$ai_name" == soul-ai || "$ai_name" == soul-ai:latest ]] || { echo "Unexpected AI image. Stopping."; exit 1; }
+old_ai="$(docker inspect "$ai_container" --format '{{.Image}}')"
 docker buildx inspect soul-builder | grep -E '^Driver:[[:space:]]+docker-container' >/dev/null || { echo "Dedicated soul-builder is required."; exit 1; }
 limits="$(docker inspect buildx_buildkit_soul-builder0 --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}')"
 read -r ram total <<<"$limits"
@@ -22,7 +27,7 @@ swapon --show
 df -h .
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade adds review and skills tables and replaces web. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade adds review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"
@@ -38,18 +43,22 @@ done
 fingerprint() { tar -cf - src scripts prisma Dockerfile next.config.ts package.json package-lock.json docker-compose.yml .env | sha256sum; }
 before="$(fingerprint)"
 echo "Building isolated candidate. Log: $backup/build.log"
+docker buildx build --builder soul-builder --target ai --tag "soul-ai:release-$stamp" --load --progress=plain "$release" 2>&1 | tee "$backup/ai-build.log"
 docker buildx build --builder soul-builder --target runner --tag "soul-web:release-$stamp" --load --progress=plain "$release" 2>&1 | tee "$backup/build.log"
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
 [[ "$(fingerprint)" == "$before" && "$(docker inspect soul-web --format '{{.Image}}')" == "$old" ]] || { echo "Source or active version changed. Stopped."; exit 1; }
+[[ "$(docker compose ps -q ai)" == "$ai_container" && "$(docker inspect "$ai_container" --format '{{.Image}}')" == "$old_ai" ]]
 # Additive DDL, with no reset, seed or migration of existing rows.
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/growth.sql"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/skills.sql"
+docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/ai-core.sql"
+docker image tag "$old_ai" "soul-ai:before-$stamp"
 docker image tag "$old" "soul-web:before-$stamp"
 echo "Rollback command: bash $backup/rollback.sh"
 recover() {
   trap - ERR INT TERM HUP
-  echo "Update failed. Restoring previous web version."
+  echo "Update failed. Restoring previous web and AI versions."
   bash "$backup/rollback.sh"
   exit 1
 }
@@ -58,13 +67,16 @@ for path in "${files[@]}"; do
   mkdir -p "$(dirname "$path")"
   cp -- "$release/$path" "$path"
 done
+docker image tag "soul-ai:release-$stamp" soul-ai:latest
 docker image tag "soul-web:release-$stamp" soul-web:latest
-docker compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 web
+docker compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 ai web
 [[ "$(docker inspect soul-web --format '{{.Image}}')" == "$(docker image inspect "soul-web:release-$stamp" --format '{{.Id}}')" ]]
+[[ "$(docker inspect "$(docker compose ps -q ai)" --format '{{.Image}}')" == "$(docker image inspect "soul-ai:release-$stamp" --format '{{.Id}}')" ]]
 base=http://127.0.0.1:6001
 curl -fsS --max-time 15 "$base/login" -o /dev/null
 test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$base/api/profile")" = 403
+test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$base/api/ai")" = 403
 curl -fsS --max-time 20 "$base/" -o "$backup/landing.html"
 grep -q "public-header" "$backup/landing.html"
 trap - ERR INT TERM HUP
-echo "Soul web updated. Rollback: bash $backup/rollback.sh"
+echo "Soul web and AI updated. Rollback: bash $backup/rollback.sh"

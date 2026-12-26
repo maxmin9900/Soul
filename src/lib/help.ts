@@ -15,6 +15,17 @@ const profile = "/me?tab=profile";
 const inbox = "/me?tab=inbox";
 // Each FAQ is one independently searchable section of the in-app manual.
 export const manual: Passage[] = [
+  {title:"ثبت و تأیید مهارت",titleEn:"How do I assess my skills?",href:"/skills",
+    keywords:"skill assessment competency شایستگی سطح خودارزیابی مهارت",
+    body:"در مهارت‌ها و مسیر شغلی، مهارت را انتخاب کنید و برای سطح خود شواهد ثبت کنید. مدیر شواهد را بررسی می‌کند. فقط سطح تأییدشده در محاسبه فاصله با شغل به کار می‌رود.",
+    bodyEn:"In Skills and career, select a skill and submit evidence for your level. A manager reviews it. Only verified ratings count toward job requirements."},
+  {title:"برنامه یادگیری",titleEn:"How do I create a learning plan?",href:"/skills?tab=plans",
+    keywords:"learning plan training development آموزش تمرین برنامه یادگیری",
+    body:"در برنامه توسعه، مهارت، سطح هدف، تمرین، معیار و مهلت را ثبت کنید. پس از اجرا شواهد را برای مدیر بفرستید. تأیید سطح هدف برای بستن برنامه لازم است.",
+    bodyEn:"In Learning plans choose a skill, level, activity, measure and due date. Submit evidence for review. Your manager must verify the target level before closing the plan."},
+  {title:"گرفتن کد تأیید",titleEn:"Where do I get my verification code?",href:"/me",
+    keywords:"otp verification code پیامک کد تایید احراز هویت",body:"پس از درخواست، ظرف ۳۰ دقیقه به منابع انسانی مراجعه کنید. بعد از بررسی هویت و شماره، کد حضوری صادر می‌شود و ۵ دقیقه اعتبار دارد.",
+    bodyEn:"Visit HR within 30 minutes of requesting a code. HR checks your identity and number in person. The issued code lasts five minutes."},
   { title: "شبا را با IR وارد کنم یا بدون آن؟", keywords: "prefix checksum invalid sheba shaba شبا شبام شماره شبا بانکی iban sheba خطای نامعتبر", href: profile,
     titleEn: "How do I enter an Iranian IBAN?",
     bodyEn: "In Self-Service, open your profile and go to Bank details. Enter all 24 digits of your Sheba with or without IR. Persian and English digits are accepted. If validation fails, compare the digits including the two check digits with your bank’s IBAN. A card number cannot replace an IBAN.",

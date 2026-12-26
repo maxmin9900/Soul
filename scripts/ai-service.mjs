@@ -9,7 +9,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(value));
   }
   if (req.method === "GET" && req.url === "/health")
-    return send(200, { ok: true, mode: process.env.ANTHROPIC_API_KEY ? "anthropic" : "local" });
+    return send(200, { ok: true, mode: "local" });
   if (req.method !== "POST" || !["/resume", "/jd"].includes(req.url)) return send(404, {});
   try {
     let size = 0;
@@ -23,7 +23,7 @@ createServer(async (req, res) => {
     if (req.url === "/jd" && typeof input.jobTitle === "string")
       return send(200, await generateJD(input));
     if (req.url === "/resume" && typeof input.resumeText === "string" && typeof input.jd?.jobTitle === "string")
-      return send(200, await analyzeResume(input.resumeText, input.jd, input.name));
+      return send(200, await analyzeResume(input.resumeText, input.jd));
     send(400, {});
   } catch { send(400, { error: "Cannot process request" }); }
 }).listen(6003, "0.0.0.0");
