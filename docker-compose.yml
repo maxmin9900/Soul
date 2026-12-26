@@ -49,8 +49,7 @@ services:
       context: .
       target: ai
     environment:
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
+      SOUL_AI_BRIDGE: ${SOUL_AI_BRIDGE:-}
     restart: unless-stopped
     networks: [soul-net]
     healthcheck:
@@ -75,6 +74,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-soul}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-soul}?schema=public
+      SOUL_AI_BRIDGE: ${SOUL_AI_BRIDGE:-}
       AVALAI_API_KEY: ${AVALAI_API_KEY:-}
       AVALAI_MODEL: ${AVALAI_MODEL:-gpt-6-luna}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}

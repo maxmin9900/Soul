@@ -59,3 +59,5 @@ src/server/assistant.ts
 src/server/avalai.ts
 src/server/recognition.ts
 tests/ai-core.test.ts
+src/app/api/ai/internal/route.ts
+src/server/ai/client.ts

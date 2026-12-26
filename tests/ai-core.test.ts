@@ -36,3 +36,9 @@ test("guard model field and zero-priced accounting",()=>{
   assert.equal(intent("تعداد درخواست جذب نیرو"),"hiring");
   assert.equal(intent("آمار ورود نیروی جدید"),"onboarding");
 });
+import {planText} from "../src/lib/ai-core";
+test("AvalAI exercises remain editable for text and weekly structured results",()=>{
+  assert.equal(planText(["practice","review"]),"practice\nreview");
+  assert.equal(planText([{week:1,activity:"first"}]),"1 · first");
+  assert.equal(planText({}),"");
+});

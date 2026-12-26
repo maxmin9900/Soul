@@ -187,7 +187,8 @@
   ],
   "scripts/ai-service.mjs": [
     "cb2ea71842e7c17d8c989cb2e64ea1574859ac642549612d8b2f1bc93d094913",
-    "627169b1b864f05a16af847f5a9e402208718e57e8f3ba09ca0a1ed269c2430a"
+    "627169b1b864f05a16af847f5a9e402208718e57e8f3ba09ca0a1ed269c2430a",
+    "a6f90573b353384c977a603de4b8d322601f8e5dd386903219fce6100f69ad71"
   ],
   "src/app/(app)/skills/coach.tsx": [
     null,
@@ -199,11 +200,13 @@
   ],
   "src/app/(app)/ai/settings.tsx": [
     null,
-    "1bd7f0fe3d0a31a486f33f3e4a3f47326e8c6e27ef1bcaabee8c84466a5d1388"
+    "1bd7f0fe3d0a31a486f33f3e4a3f47326e8c6e27ef1bcaabee8c84466a5d1388",
+    "b37bc5bd1eb89422ff28a864091ccaab4430532923f0f90267b1d0f37f2e3bad"
   ],
   "src/app/api/ai/route.ts": [
     null,
-    "64830df98d00c0e795c76ee23a8e2b8ff4ee51fdd6983aa2fb310e0dd2d7e762"
+    "64830df98d00c0e795c76ee23a8e2b8ff4ee51fdd6983aa2fb310e0dd2d7e762",
+    "da08f6731e667561d5fafd0e5b08fb2ffc46409f0e036471612a176122c3bbed"
   ],
   "src/app/api/assistant/route.ts": [
     "7063db92cc0a09a0ba913cd7584e4a2eb014e71986e881c6681275466c534847",
@@ -211,11 +214,13 @@
   ],
   "src/components/shell/assistant.tsx": [
     "90ebe996ce322bf3080d4891cb978f144d05c4f875de1c904660a47b4d0b2517",
-    "0c9c1d3c67e8914d902d8ca7ffa7984dd61ea1e343bace8f0c38c692726a5409"
+    "0c9c1d3c67e8914d902d8ca7ffa7984dd61ea1e343bace8f0c38c692726a5409",
+    "4e7caea773edebd9ba31eb31319149f7efccc726c2d1dd3f83081ee1013c9a19"
   ],
   "src/lib/ai-core.ts": [
     null,
-    "a6f5e01d9f2d7ac100c10b25210c8d95895ee8d97bb1a09364bbde9ee0df8ccc"
+    "a6f5e01d9f2d7ac100c10b25210c8d95895ee8d97bb1a09364bbde9ee0df8ccc",
+    "db068db9e8e1e88e440742141cc3ebeb6e6433b4e000032e5ed1aaf3347dccd0"
   ],
   "src/lib/help.ts": [
     "85f49b66fb1e339d8507b8e6de349fd60d18a7f6ef02dbf52b2736b88a822841",
@@ -223,7 +228,8 @@
   ],
   "src/server/ai/gateway.ts": [
     "6fbd6b0fe973acf3376cb41bc0b0fe59d9c9504cdcab2b1806434a591596e033",
-    "865dc22134f0b9f47196ad55b8e27d1f4f3b20410eebac92c2fa52854d982b1b"
+    "865dc22134f0b9f47196ad55b8e27d1f4f3b20410eebac92c2fa52854d982b1b",
+    "fda2739272eb6ecd8ad74cc58a20c255f03f9fd39e23cfc6680a391f5248d13a"
   ],
   "src/server/ai/jd.ts": [
     "af8de24075d1c4d05711598d4a3895c0de72268f1b6cf7220622d80a64af744b",
@@ -235,7 +241,8 @@
   ],
   "src/server/ai/coach.ts": [
     null,
-    "5cb948c11e0b5c6cf1485333ed06ed512abc9dc963727e6e672507ffe022b44c"
+    "5cb948c11e0b5c6cf1485333ed06ed512abc9dc963727e6e672507ffe022b44c",
+    "79fdcfb2689be354c9636f2d9a7e073e684a9afb75f52564b1cb50e97dae0451"
   ],
   "src/server/ai/meter.ts": [
     null,
@@ -247,11 +254,13 @@
   ],
   "src/server/assistant.ts": [
     "e412a366f888d11f4297c87d4311c34eec1fe228bba34d766eccf99dcccf328d",
-    "4f5c1c4928dfdcd1faed9b16c96810eb1f618766cdfb1de167a2339dad49e846"
+    "4f5c1c4928dfdcd1faed9b16c96810eb1f618766cdfb1de167a2339dad49e846",
+    "76bc3d85a50007464f04927701e35bceb2b9fd2febeab892117a94816308345b"
   ],
   "src/server/avalai.ts": [
     "cbe906b2e25829acdb8c30a93869bae651a4c992c0d20612c37459e744d5c397",
-    "e5dd1c0b9f7ee682eba91a1b0498c493fb618dd1879e5b89937c22e35e2bc768"
+    "e5dd1c0b9f7ee682eba91a1b0498c493fb618dd1879e5b89937c22e35e2bc768",
+    "2aa8da5e172f54ca37572577e8a76be2ff913f7d3b48a0efab26087c0626abc4"
   ],
   "src/server/recognition.ts": [
     "7628baa0e1f986e25578ad616eceb0a5edab26eda81051d4569fa8ed828619fa",
@@ -259,6 +268,15 @@
   ],
   "tests/ai-core.test.ts": [
     null,
-    "508bcce5848eefd3b82b1ba1730935da97b0c8b54b664e53897bf21c9a104838"
+    "508bcce5848eefd3b82b1ba1730935da97b0c8b54b664e53897bf21c9a104838",
+    "057c414ca56866d7d6607e9ff781fc1e3e083a8dc19c30f1931278350c0850df"
+  ],
+  "src/app/api/ai/internal/route.ts": [
+    null,
+    "0a674cea2d410235f22c927474af9ed778c72399dd1026630175658a1f97bdaa"
+  ],
+  "src/server/ai/client.ts": [
+    "5f3d46cac819edd3bd9cc7d8212fd438b0809d13f3d52bcd68bd3c8e63a620aa",
+    "5ae8e51d9a60252164557b3737315ac66b4f47a3c541a433377c0e2190c0bd6c"
   ]
 }

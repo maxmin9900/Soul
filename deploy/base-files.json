@@ -59,7 +59,6 @@
   "src/server/actions/prefs.ts": "f29437ce9f8905f27625a638552d34859cae11b3e2527ed8caefcd5dc02732db",
   "src/server/actions/search.ts": "ef3ed6ecedf4f39a63fd2b672b54125f067a36c97fdad9cfcf3cbd3d2189427b",
   "src/server/actions/settings.ts": "a4bf95a22823f35c7ef5a9c7453cc6662ed2afeca182febc106b8bfb7c688531",
-  "src/server/ai/client.ts": "5f3d46cac819edd3bd9cc7d8212fd438b0809d13f3d52bcd68bd3c8e63a620aa",
   "src/server/auth.ts": "04ecba3cbdfce9bee053dc20367ed259759409502b8126a9a3693a21dc2281cb",
   "src/server/db.ts": "5454e6c2602401a84e948f64cc7a2a918c5a2a126a37728bb774da1633d02b6e",
   "src/server/files.ts": "0f053b0ce9b7b59aca535e66f7f6ffc2d941b65647dfd098ae9f441582df5572",

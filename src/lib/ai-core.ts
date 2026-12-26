@@ -32,3 +32,14 @@ export function intent(q:string){
   if(/(?:ارزیابی من|وضعیت ارزیابی|my review|review status)/.test(s)) return "review";
   return null;
 }
+
+// Some providers encode each week's activity as a separate string or record.
+export function planText(value:unknown):string{
+  if(typeof value==="string") return value.trim();
+  if(Array.isArray(value)&&value.length<=8) return value.map(item=>{
+    if(typeof item==="string") return item.trim();
+    if(!item||typeof item!=="object"||Array.isArray(item)) return "";
+    return Object.values(item).filter(v=>typeof v==="string"||typeof v==="number").join(" · ");
+  }).filter(Boolean).join("\n");
+  return "";
+}

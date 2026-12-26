@@ -1,5 +1,5 @@
 import {getSession,verifyPassword} from "@/server/auth";
-import {allowed} from "@/server/avalai";
+import {complete,allowed} from "@/server/avalai";
 import {db} from "@/server/db";
 import {policy} from "@/lib/ai-core";
 import {coach} from "@/server/ai/coach";
@@ -20,6 +20,11 @@ export async function POST(request:Request){
       if(![input.id,input.skillId].every(s=>typeof s==="string"&&s&&s.length<120)) return reply(422);
       const result=await coach(user,input.id,input.skillId,input.locale!=="en");
       return result?reply(200,result):reply(403);
+    }
+    if(input.action==="probe"&&["CEO","HR_MANAGER"].includes(user.role)){
+      if(!process.env.AVALAI_API_KEY) return reply(503,{error:"NOT_CONFIGURED"});
+      const answer=await complete("Reply with exactly SOUL_OK", "Connectivity test","guide",user.userId);
+      return answer.trim()==="SOUL_OK"?reply(200,{verified:true}):reply(502);
     }
     if(input.action!=="settings"||!["CEO","HR_MANAGER"].includes(user.role)) return reply(403);
     const data=policy(input);

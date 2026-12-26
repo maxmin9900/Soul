@@ -28,7 +28,7 @@ export async function complete(system: string, input: string, feature:Feature, a
     { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image.toString("base64") } },
   ] : input;
   const response = await fetch("https://api.avalai.ir/v1/chat/completions", {
-    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(35000),
+    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(26000),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({ model: ticket.run.model,
       messages: [{ role: "system", content: system }, { role: "user", content }], max_completion_tokens: max }),

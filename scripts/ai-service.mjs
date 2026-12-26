@@ -9,7 +9,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(value));
   }
   if (req.method === "GET" && req.url === "/health")
-    return send(200, { ok: true, mode: "local" });
+    return send(200, { ok: true, mode: process.env.SOUL_AI_BRIDGE?"avalai-gateway":"local" });
   if (req.method !== "POST" || !["/resume", "/jd"].includes(req.url)) return send(404, {});
   try {
     let size = 0;
@@ -20,6 +20,17 @@ createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const input = JSON.parse(Buffer.concat(chunks).toString());
+    const secret=process.env.SOUL_AI_BRIDGE;
+    if(secret && secret.length>=32){
+      const body=req.url==="/jd"?{action:"jd",jd:input}:{action:"resume",jd:input.jd,resumeText:input.resumeText};
+      try{
+        const response=await fetch("http://web:3000/api/ai/internal",{
+          method:"POST",redirect:"error",signal:AbortSignal.timeout(30000),
+          headers:{"content-type":"application/json","authorization":"Bearer "+secret},body:JSON.stringify(body)
+        });
+        if(response.ok) return send(200,await response.json());
+      }catch{ /* Keep the existing local service available during web restarts. */ }
+    }
     if (req.url === "/jd" && typeof input.jobTitle === "string")
       return send(200, await generateJD(input));
     if (req.url === "/resume" && typeof input.resumeText === "string" && typeof input.jd?.jobTitle === "string")

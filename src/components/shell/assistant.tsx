@@ -35,7 +35,7 @@ export function Assistant({role}: {role:Role}) {
   async function send(question:string) {
     if(pending || !question.trim()) return;
     const lang = chatLanguage(question,locale);
-    const previous = [...turns].reverse().find(t=>!languageSwitch(t.question) && t.mode!=="social")?.question ?? turns[turns.length-1]?.question;
+    const previous = [...turns].reverse().find(t=>!languageSwitch(t.question) && !t.mode.endsWith("social"))?.question ?? turns[turns.length-1]?.question;
     const message = (fa:string,en:string)=>lang==="en" ? en : fa;
     setError(""); setPending(question); setText("");
     try {
@@ -69,6 +69,7 @@ export function Assistant({role}: {role:Role}) {
         </div>
         <div ref={history} role="log" className="flex-1 overflow-y-auto min-h-0 p-4 space-y-4 leading-7 break-words">
           <p>{pick("در کدام بخش به کمک نیاز دارید؟ از راهنمای سامانه و اسناد در دسترس شما پاسخ می‌دهم.","Ask about Soul features or your available documents.")}</p>
+          <small>{pick("متن پرسش برای AvalAI ارسال می‌شود. اطلاعات شخصی و محرمانه وارد نکنید.","Questions go to AvalAI. Omit personal and confidential information.")}</small>
           {can(role,"ws.talent") && <p className="text-xs text-fg-2">{pick("برای پیگیری جذب، کد درخواست را بنویسید. مثلاً HR-024","For hiring status, enter a request code such as HR-024.")}</p>}
           <div className="flex flex-wrap gap-2">
             {suggestions.map(q=><button type="button" key={q} className="text-start rounded-xl text-xs px-3 py-2 leading-6 border border-[var(--soul-border)] hover:bg-[var(--soul-surface-hover)]" disabled={!!pending} onClick={()=>send(q)}>{q}</button>)}
@@ -77,7 +78,7 @@ export function Assistant({role}: {role:Role}) {
             <p dir="auto" className="ms-auto w-fit max-w-[90%] bg-primary text-white rounded-xl py-1.5 px-3">{turn.question}</p>
             <div className="rounded-xl p-3 bg-[var(--soul-surface)]">
               <p lang={turn.language} dir="auto" className="whitespace-pre-line">{turn.answer}</p>
-              {turn.mode!=="social" && <small className="text-fg-2 block my-1">{turn.mode==="model"?"AvalAI":turn.mode==="live"?(turn.language==="en"?"Live status":"وضعیت فعلی سامانه"):turn.mode==="excerpt"?(turn.language==="en"?"Document excerpt":"بخشی از سند داخلی"):(turn.language==="en"?"Local search":"جست‌وجوی محلی")}</small>}
+              <small className="text-fg-2 block my-1">{turn.mode==="model-live"?pick("AvalAI و داده زنده سامانه","AvalAI + live data"):turn.mode==="model-excerpt"?pick("بخش سند منتخب AvalAI","Excerpt selected by AvalAI"):turn.mode.startsWith("model")?"AvalAI":pick("پاسخ محلی · مدل در دسترس نبود یا پاسخ معتبر نداد","Local fallback · model unavailable or invalid response")}</small>
               {turn.sources.map((s,j)=><a key={j} dir="auto" className="flex items-center gap-1 text-xs underline underline-offset-4 py-1.5" href={s.href}>
                 <BookOpen size={14} className="shrink-0"/>{s.title}</a>)}
             </div>
