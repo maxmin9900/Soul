@@ -1,6 +1,6 @@
 "use client";
 
-import { Grid3X3, ClipboardCheck, Sprout, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
+import { Grid3X3, GraduationCap, ClipboardCheck, Sprout, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
 import { SoulMark } from "@/components/experience/brand";
 import { setLocale } from "@/server/actions/prefs";
 import { markNotificationsRead } from "@/server/actions/notifications";
@@ -104,6 +104,7 @@ export function AppShell({
     ...(workspaces.includes("hr")?[{href:"/onboarding",label:pick("ورود نیروی جدید","New hires"),icon:ClipboardCheck}]:[]),
     {href:"/accounts",label:pick("حساب و امنیت","Account security"),icon:Settings},
     {href:"/growth",label:pick("عملکرد و رشد","Performance and growth"),icon:Sprout},
+    {href:"/skills",label:pick("مهارت‌ها و مسیر شغلی","Skills and career"),icon:GraduationCap},
     ...workspaces.map(id=>({...ROUTES[id], label:t(ROUTES[id].key)})),
   ];
   const name = pick(user.name,user.nameEn);
@@ -185,7 +186,7 @@ export function AppShell({
             {destinations.map(({href,label,icon:Icon})=><Link key={href} href={href} onClick={closeAll} aria-current={pathname===href?"page":undefined}><Icon/>{label}<ChevronRight className="ms-auto rtl:rotate-180"/></Link>)}
           </nav>
         </>}
-        <main key={pathname+params.toString()} className="work-body flex-1 min-h-0 flex flex-col overflow-hidden">{children}</main>
+        <main key={pathname+(pathname==="/skills"?params.get("person"):params.toString())} className="work-body flex-1 min-h-0 flex flex-col overflow-hidden">{children}</main>
       </div>
     </div>
   );

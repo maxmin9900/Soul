@@ -86,6 +86,8 @@ model Team {
 }
 
 model Position {
+  requirements SkillRequirement[]
+  careerTargets CareerTarget[]
   id             String  @id @default(cuid())
   title          String // fa
   titleEn        String
@@ -118,6 +120,9 @@ model Position {
 // ═══════════════════════ People ═══════════════════════
 
 model Employee {
+  skillRatings SkillRating[]
+  careerTarget CareerTarget?
+  learningPlans LearningPlan[]
   id          String  @id @default(cuid())
   name        String // fa
   nameEn      String
@@ -843,4 +848,65 @@ model FirstReview {
   outcome String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Competency {
+  id String @id @default(cuid())
+  key String @unique
+  label String
+  category String
+  description String
+  requirements SkillRequirement[]
+  ratings SkillRating[]
+  plans LearningPlan[]
+}
+
+model SkillRequirement {
+  positionId String
+  position Position @relation(fields:[positionId], references:[id], onDelete:Cascade)
+  skillId String
+  skill Competency @relation(fields:[skillId], references:[id])
+  level Int
+  @@id([positionId, skillId])
+}
+
+model SkillRating {
+  employeeId String
+  employee Employee @relation(fields:[employeeId], references:[id], onDelete:Cascade)
+  skillId String
+  skill Competency @relation(fields:[skillId], references:[id])
+  selfLevel Int?
+  selfEvidence String?
+  verified Int?
+  evidence String?
+  reviewerId String?
+  verifiedAt DateTime?
+  @@id([employeeId, skillId])
+}
+
+model CareerTarget {
+  employeeId String @id
+  employee Employee @relation(fields:[employeeId], references:[id], onDelete:Cascade)
+  positionId String
+  position Position @relation(fields:[positionId], references:[id], onDelete:Cascade)
+  due DateTime @db.Date
+  motivation String
+}
+
+model LearningPlan {
+  id String @id @default(cuid())
+  employeeId String
+  employee Employee @relation(fields:[employeeId], references:[id], onDelete:Cascade)
+  skillId String
+  skill Competency @relation(fields:[skillId], references:[id])
+  target Int
+  activity String
+  measure String
+  due DateTime @db.Date
+  status String @default("OPEN")
+  result String?
+  feedback String?
+  source String
+  updatedAt DateTime @updatedAt
+  @@index([employeeId,status])
 }

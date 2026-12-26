@@ -30,3 +30,12 @@ src/server/handoff.ts
 src/server/onboarding.ts
 src/lib/handoff.ts
 tests/handoff.test.ts
+src/app/(app)/skills/page.tsx
+src/app/(app)/skills/workspace.tsx
+src/app/(app)/skills/skills.css
+src/app/api/skills/route.ts
+src/components/hr/hr-workspace.tsx
+src/lib/competencies.ts
+src/server/competencies.ts
+prisma/skills.sql
+tests/competencies.test.ts

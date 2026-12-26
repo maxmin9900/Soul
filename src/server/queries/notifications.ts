@@ -6,7 +6,8 @@ const routes: Record<string, WorkspaceId> = { me:"ess", hr:"hr", org:"org", tale
 
 function destination(link: string | null, user: SessionUser) {
   if(link && /^\/(onboarding|accounts)\?person=[a-zA-Z0-9_-]+$/.test(link) && can(user.role,"hr.onboarding.manage")) return link;
-  if(link && /^\/growth\?person=[a-zA-Z0-9_-]+$/.test(link)) return link;
+  if(link && /^\/skills\?person=[a-zA-Z0-9_-]+&tab=(profile|career|plans)$/.test(link)) return link;
+  if(link && /^\/(growth|skills)\?person=[a-zA-Z0-9_-]+$/.test(link)) return link;
   const match = link?.match(/^\/(me|hr|org|talent|reports|settings)(?:[?#][\w=&%#.-]*)?$/);
   if (link && /^\/me\?announcement=[\w-]+$/.test(link)) return link + "#announcement-" + link.split("=")[1];
   return match && can(user.role, `ws.${routes[match[1]]}`) ? link : null;

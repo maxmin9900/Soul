@@ -1,0 +1,31 @@
+.sk-root{overflow:auto;min-height:0;flex:1;padding:clamp(12px,3vw,36px)}
+.sk-wrap{max-width:1100px;margin:auto;display:grid;gap:16px;font-size:14px;line-height:1.85;overflow-wrap:anywhere}
+.sk-wrap *{min-width:0}
+.sk-wrap h1{font-size:24px;font-weight:800}
+.sk-wrap h2{font-size:16px;font-weight:700}
+.sk-wrap article,.sk-status{display:grid;align-content:start;gap:14px;background:var(--soul-card);border:1px solid var(--soul-border);padding:clamp(14px,2vw,24px);border-radius:18px}
+.sk-status{position:sticky;top:0;z-index:3;border-color:var(--soul-primary)}
+.sk-line,.sk-nav,.sk-wrap form{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sk-line{justify-content:space-between}
+.sk-wrap label{display:grid;gap:5px;font-size:13px}
+.sk-wrap form{align-items:end}
+.sk-wrap form label{flex:1 1 190px}
+.sk-wrap label:has(textarea){flex-basis:100%}
+.sk-wrap :is(select,input,textarea,button){padding:9px 12px;font:inherit;border:1px solid var(--soul-border);border-radius:11px;background:var(--soul-elevated);color:inherit;min-height:44px;max-width:100%}
+.sk-wrap :is(select,input,textarea){width:100%}
+.sk-wrap :is(input,textarea,select):user-invalid{border-color:#e94856}
+.sk-wrap button{cursor:pointer;font-weight:600}
+.sk-wrap button:disabled{opacity:.55;cursor:default}
+.sk-wrap button:hover{border-color:var(--soul-primary)}
+.sk-wrap button[aria-pressed=true],.sk-wrap form button{background:var(--soul-primary);color:white}
+.sk-wrap a{text-decoration:underline;text-underline-offset:4px}
+.sk-wrap progress{accent-color:var(--soul-primary)}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px}
+.sk-table{overflow:auto;max-height:58vh}
+.sk-table table{width:100%;white-space:nowrap}
+.sk-table :is(th,td){padding:12px;text-align:center;border-bottom:1px solid var(--soul-border)}
+.sk-table th{background:var(--soul-card);position:sticky;inset-inline-start:0;z-index:1}
+.sk-table thead th{top:0;z-index:2;inset-inline-start:auto}
+.sk-gap{background:#df982025}
+.sk-ok{background:#18a87725;border-radius:8px;padding:3px}
+@media(max-width:560px){.sk-wrap form>*{flex-basis:100%}.sk-wrap header label{width:100%}.sk-nav button{flex:auto}.sk-wrap :is(input,textarea,select){font-size:16px}}

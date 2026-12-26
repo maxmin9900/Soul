@@ -63,6 +63,7 @@ export default function Growth({fa,people,detail:d}:{fa:boolean,people:Person[],
  {!d?<div className="soul-card p-6">{p("پروندهٔ فعال در دسترس نیست. پس از تکمیل پروفایل و تخصیص سمت، پرونده نمایش داده می‌شود.","No accessible active record. Complete the profile and position assignment first.")}</div>:
  <section className="soul-card min-w-0 space-y-5 p-4 md:p-6">
  <div><h2 className="text-lg font-bold">{d.name}</h2>
+ <Link className="underline" href={"/skills?person="+d.id}>{p("مهارت‌ها و نیاز آموزشی","Skills and training needs")}</Link>
  <p className="text-sm text-fg-2">{[d.role,d.start?p("شروع همکاری ","Started ")+date(d.start):"",d.months?d.months+p(" ماه آزمایشی"," months probation"):""].filter(Boolean).join(" · ")}</p></div>
  <ol className="grid grid-cols-5 gap-1">{names.map((n,i)=><li key={n} aria-current={i===index?"step":undefined} className="text-center text-[11px] sm:text-sm">
  <span className={"mb-2 block h-1 rounded-full "+(i<=index?"bg-primary":"bg-line")}/>{i<index&&<Check size={13} className="inline text-emerald-500"/>} {n}</li>)}</ol>

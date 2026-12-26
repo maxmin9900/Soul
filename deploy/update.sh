@@ -20,8 +20,9 @@ echo "soul-builder limits in bytes (RAM, RAM + swap): $ram $total"
 (( ram > 0 && ram <= 1610612736 && total > ram )) || { echo "Check builder RAM and swap limits before building on this shared host."; exit 1; }
 swapon --show
 df -h .
+python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade adds FirstReview and replaces web. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade adds review and skills tables and replaces web. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"
@@ -38,10 +39,12 @@ fingerprint() { tar -cf - src scripts prisma Dockerfile next.config.ts package.j
 before="$(fingerprint)"
 echo "Building isolated candidate. Log: $backup/build.log"
 docker buildx build --builder soul-builder --target runner --tag "soul-web:release-$stamp" --load --progress=plain "$release" 2>&1 | tee "$backup/build.log"
+python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
 [[ "$(fingerprint)" == "$before" && "$(docker inspect soul-web --format '{{.Image}}')" == "$old" ]] || { echo "Source or active version changed. Stopped."; exit 1; }
 # Additive DDL, with no reset, seed or migration of existing rows.
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/growth.sql"
+docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/skills.sql"
 docker image tag "$old" "soul-web:before-$stamp"
 echo "Rollback command: bash $backup/rollback.sh"
 recover() {

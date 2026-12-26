@@ -1,7 +1,8 @@
 {
   "prisma/schema.prisma": [
     "edf28247ff2947ac96c7353b2046f29a745d2bdcf8c226abacfa79630a8f2d27",
-    "421bcc77b8e7e59213fa585f031130f5a4681c31c6f1ea619d239cf447b2fb47"
+    "421bcc77b8e7e59213fa585f031130f5a4681c31c6f1ea619d239cf447b2fb47",
+    "848a654c34ae3e7cc89cb427677a161f89ea3df860880224f5226d2f118d2bed"
   ],
   "prisma/growth.sql": [
     null,
@@ -19,7 +20,8 @@
   "src/server/queries/notifications.ts": [
     "2ee36a6effa13793b8d68a43aac87f8e5bba679c4095c81f415a9d14ac5662be",
     "1916669038a8f42487f8dae8df3e74f5c60b7f348a5261bc7d62a6722019a2a4",
-    "897d71057e87166b751719988b1beed03092e615dc9f703b14ac86fa939be405"
+    "897d71057e87166b751719988b1beed03092e615dc9f703b14ac86fa939be405",
+    "915b55ac5dc532d0f190c8a8305acd7f1b9177a494f41b1655236a9100a9e647"
   ],
   "src/app/(app)/growth/page.tsx": [
     null,
@@ -27,11 +29,13 @@
   ],
   "src/app/(app)/growth/workspace.tsx": [
     null,
-    "16486c9a3168ea8e43f6ea51d97feb4ae5c8ab053be32a9adcda8cf410e3500b"
+    "16486c9a3168ea8e43f6ea51d97feb4ae5c8ab053be32a9adcda8cf410e3500b",
+    "81225b2509066ca5a759efbc9518dbb73ba238a548f98643bf4604defc94518e"
   ],
   "src/app/(app)/page.tsx": [
     "7db767984757c4536d620432ba39a60779e795c77e5760d059ff97be1d4c32f3",
-    "11e382605bfd923bbefa3da98e4c9dff27c652fffd1f554ee404d832d4ba9392"
+    "11e382605bfd923bbefa3da98e4c9dff27c652fffd1f554ee404d832d4ba9392",
+    "5cd26378369cc80f3669eaf16b092cf51b5d129c01ecd8aac8e0833f7aee16e4"
   ],
   "src/app/api/growth/route.ts": [
     null,
@@ -41,7 +45,8 @@
     "bf14308845b0e260af83057167e6c4b1c3e1a8211c9f77311a6cc14898a0278a",
     "bbeb394e13969a0157b657f5db829f681427a95df700d4754a2b51f0a6ee93a7",
     "602dab0087b4bcfbc5ec9e20e4d2bf25d9c86260d9da1315c9b80c0d9e49941d",
-    "501f1fddec592f9642b6d36b48c88fd2eeed5f5c915ae2368654fe6199701a11"
+    "501f1fddec592f9642b6d36b48c88fd2eeed5f5c915ae2368654fe6199701a11",
+    "d61fa240685b4f6deb5d13c9a3afadc5ad766fad93a8d23aa3049186b034dd82"
   ],
   "tests/growth.test.ts": [
     null,
@@ -133,5 +138,41 @@
   "tests/handoff.test.ts": [
     null,
     "d77f0c71ac89cb85a6b44928a6eedccdd5e6a4dba816e5ff14b30855737e2992"
+  ],
+  "src/app/(app)/skills/page.tsx": [
+    null,
+    "53279dcf5bec1b2bd59aa8552bfef04a3c3601740f37b7d38e3cff3916e97f9c"
+  ],
+  "src/app/(app)/skills/workspace.tsx": [
+    null,
+    "81698f34e4a08ef16e2c73f149dad9593ab56fe21c60d0341ccdb43d6473eede"
+  ],
+  "src/app/(app)/skills/skills.css": [
+    null,
+    "62a2dca54e8d101b06d63b62472914ccfe7ccfc601e4ffc815fac54d9fe3b7d5"
+  ],
+  "src/app/api/skills/route.ts": [
+    null,
+    "fb4ab0aaaa7b44e02218bd0941a59b209b470172e7943eec0f99d8d31f6c0059"
+  ],
+  "src/components/hr/hr-workspace.tsx": [
+    "0e7aae60796b743b189d8efe21259e5c640566508553c1df12d557e7347141f3",
+    "28ae9190abdd9d7e6ddc30635a06741ea14cfefcd8e994eb6c3ecd3f692373c5"
+  ],
+  "src/lib/competencies.ts": [
+    null,
+    "a05402b860fe90c1068c21ae1f3b0b3e86e9e355056963a20dc188c413fa0c92"
+  ],
+  "src/server/competencies.ts": [
+    null,
+    "e5cdb89f7535f75059a40164b81ff061766e51c22b35adaad009e6f60f687c36"
+  ],
+  "prisma/skills.sql": [
+    null,
+    "4db59973374f3998ce7a3a1ca00ae7dd3a287325f17b6f0f8ab331ea0cc43ce0"
+  ],
+  "tests/competencies.test.ts": [
+    null,
+    "49635fa6d2340e7e713c3f083233f434b8f571a5e07a6b76fd2bfb64bb20dda2"
   ]
 }

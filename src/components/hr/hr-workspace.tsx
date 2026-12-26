@@ -2,6 +2,7 @@
 import { DownloadFile } from "@/components/ui/download";
 import { ValidatedForm, readForm } from "@/components/ui/validated-form";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { useMemo, useState, useTransition } from "react";
@@ -1445,6 +1446,7 @@ function EmployeeProfileModal({
           <Avatar name={pick(employee.name, employee.nameEn)} size={48} />
           <div className="flex-1 min-w-0">
             <h2 className="text-[16px] font-bold truncate">{pick(employee.name, employee.nameEn)}</h2>
+            {employee.status==="ACTIVE"&&<Link className="underline text-xs" href={"/skills?person="+employee.id}>{pick("مهارت‌ها و مسیر شغلی","Skills and career")}</Link>}
             <p className="text-[12.5px] truncate" style={{ color: "var(--soul-text-muted)" }}>
               {pick(employee.positionTitle, employee.positionTitleEn) ?? "\u2014"}
               {employee.departmentName ? ` \u00b7 ${pick(employee.departmentName, employee.departmentNameEn)}` : ""}

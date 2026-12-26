@@ -23,6 +23,7 @@ export default async function HomePage() {
   const news=board?.announcements.slice(0,4) ?? [];
   const shortcuts=[
     {href:"/growth",text:p("عملکرد و رشد","Performance and growth"),icon:ChartColumn},
+    {href:"/skills",text:p("مهارت‌ها و مسیر شغلی","Skills and career"),icon:Network},
     {href:"/me?tab=reports",text:p("گزارش کار","Work reports"),icon:FileText},
     {href:"/me?tab=payments",text:p("تاریخچه دریافتی","Payment history"),icon:CreditCard},
     ...(can(user.role,"ws.org")?[{href:"/org",text:p("چارت سازمانی","Org chart"),icon:Network}]:[]),
