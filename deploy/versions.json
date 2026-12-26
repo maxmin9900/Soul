@@ -4,11 +4,13 @@
     "421bcc77b8e7e59213fa585f031130f5a4681c31c6f1ea619d239cf447b2fb47",
     "848a654c34ae3e7cc89cb427677a161f89ea3df860880224f5226d2f118d2bed",
     "f55fdacf6ce9c31d3cf9595c6cb0ff0c82e153afb2b40f2d0aaefb3f12aace34",
-    "f4589f9b5688d554bdc071efc1a68e942eed94570dc6135becaf45a664dfb095"
+    "f4589f9b5688d554bdc071efc1a68e942eed94570dc6135becaf45a664dfb095",
+    "bc6910eead2994a28a76f544afacb279c37505b630b2d21fc61a42daeeccddc6"
   ],
   "prisma/growth.sql": [
     null,
-    "1b7f70d66761eae47e34bb475599dfeefa7038a990b4b8ed9614dae9c93eff52"
+    "1b7f70d66761eae47e34bb475599dfeefa7038a990b4b8ed9614dae9c93eff52",
+    "27eae9b8f73a7f4e70785b310cc0f37abc4f6db823852f3aad8d1906fb0b5bd0"
   ],
   "src/lib/growth.ts": [
     null,
@@ -39,7 +41,8 @@
     "7db767984757c4536d620432ba39a60779e795c77e5760d059ff97be1d4c32f3",
     "11e382605bfd923bbefa3da98e4c9dff27c652fffd1f554ee404d832d4ba9392",
     "5cd26378369cc80f3669eaf16b092cf51b5d129c01ecd8aac8e0833f7aee16e4",
-    "a3a0df38e1316bcbabb8c203c63b7581ea33c24a4ea35620ad370bec9b364c22"
+    "a3a0df38e1316bcbabb8c203c63b7581ea33c24a4ea35620ad370bec9b364c22",
+    "dd36a9cc512a1f03bc74015e58d45fc0c1092cae0ccfb94261d32a71872f0937"
   ],
   "src/app/api/growth/route.ts": [
     null,
@@ -53,7 +56,8 @@
     "501f1fddec592f9642b6d36b48c88fd2eeed5f5c915ae2368654fe6199701a11",
     "d61fa240685b4f6deb5d13c9a3afadc5ad766fad93a8d23aa3049186b034dd82",
     "02be8129ffd01982df2752fda3b0d5e09c507c8aa9d23342082588fd0bff2225",
-    "5770dcc560e4317d82a097b70d629dd479e78911e508af964a36fa877d912bb0"
+    "5770dcc560e4317d82a097b70d629dd479e78911e508af964a36fa877d912bb0",
+    "e5f03888cca9165d1d2b0e7d5d3badea9eb0e24de0c1b86379d5ee40f2f10428"
   ],
   "tests/growth.test.ts": [
     null,
@@ -136,7 +140,8 @@
   "src/server/actions/hr.ts": [
     "bf22384e65db5c4dc15491c0423c7cf43eb10900a1adb86082294d28a53a3c38",
     "69f961527398c0be322b69efad204a2450e509de4084b3d6fa01e225bfca0a56",
-    "06f00ec1f69006456e8d80d2b61e78ac8d5103352d4c0e02df24eff7d6d02e7b"
+    "06f00ec1f69006456e8d80d2b61e78ac8d5103352d4c0e02df24eff7d6d02e7b",
+    "3e96eecdcab8f20b8770f286ffbe0e30794ad1457241774dd49406590488748c"
   ],
   "src/server/handoff.ts": [
     null,
@@ -173,7 +178,8 @@
   ],
   "src/components/hr/hr-workspace.tsx": [
     "0e7aae60796b743b189d8efe21259e5c640566508553c1df12d557e7347141f3",
-    "28ae9190abdd9d7e6ddc30635a06741ea14cfefcd8e994eb6c3ecd3f692373c5"
+    "28ae9190abdd9d7e6ddc30635a06741ea14cfefcd8e994eb6c3ecd3f692373c5",
+    "ef6d424b8318f4df3c8c020327cb45eb41eba999b4dc4489b25dda6c92dcaf3c"
   ],
   "src/lib/competencies.ts": [
     null,
@@ -208,7 +214,8 @@
   "src/app/(app)/ai/page.tsx": [
     null,
     "1b02f0e787bca213eaaa24527e08337659412effa2c0ff7e12e72b3db900983e",
-    "8b52a9b5fdd3cfc2ae1347077082d8073e9017e6f2cae01c50df38cc91108294"
+    "8b52a9b5fdd3cfc2ae1347077082d8073e9017e6f2cae01c50df38cc91108294",
+    "a390eff77669d37a8bcd40db7c2f56b4bac10a7f66b2bd73e8c4f136412f1967"
   ],
   "src/app/(app)/ai/settings.tsx": [
     null,
@@ -267,7 +274,8 @@
   "src/server/ai/meter.ts": [
     null,
     "e2070cc5a79a6fb34caf0deb55201200e916dbc60c5c8f5b4bf80488b3096be8",
-    "7d8a47677df127415e29fc43c632835caef241b0971695a6af8bf29a8b9ac306"
+    "7d8a47677df127415e29fc43c632835caef241b0971695a6af8bf29a8b9ac306",
+    "02c84624e0b59d0efb670f661a2a786dc2e708540e59bd4eecc13e37ebde934d"
   ],
   "src/server/ai/reports.ts": [
     null,
@@ -343,5 +351,45 @@
   "tests/workspace-ai.test.ts": [
     null,
     "65dc10e0da0db9d26187bf7c75871e7507361c4cd8154f2dbd311195070ea056"
+  ],
+  "src/app/(app)/analytics/dashboard.tsx": [
+    null,
+    "581293aaf51ffb67d0935a18d97a99deeb42d75de4bf1f768c24ef5380734a66"
+  ],
+  "src/app/(app)/analytics/page.tsx": [
+    null,
+    "5e0915d8ed7f95d3fb0bdbda91192639fde3157f5e6dfd0b65b168e6a7a27641"
+  ],
+  "src/app/(app)/analytics/people.css": [
+    null,
+    "37210ce5193015ac329d98b297814eec81e0bf38be867160a9738a3e8e4e76a1"
+  ],
+  "src/app/(app)/reports/page.tsx": [
+    "3cc6c195488eec241ea1ddf0e1bcf6fc1de25852bd39c336b4ab6ded7ac8bc51",
+    "a19bafeb4573f7d7fd0e4efb5077a0d7854869d1e8d4d82d7ff58e6dce69eecb"
+  ],
+  "src/app/api/analytics/route.ts": [
+    null,
+    "63bdd9dc69e6fcdd9a4c726228a4f2320caece77e84e73766d783312fc59f02d"
+  ],
+  "src/components/reports/reports-workspace.tsx": [
+    "f1475ff5d372f297dff20f870843fd51c49db4bfa5123dcbcef1b4569f03174d",
+    "cdd900bf46ad29f923dee4b6cd37bff08d1f5fb561c5f9d73aa696b3a894c547"
+  ],
+  "src/lib/people-export.ts": [
+    null,
+    "04d34a670ca5875f5cf312a30394a106ad777ba855b6b4c6216bf2b792703cb9"
+  ],
+  "src/lib/people.ts": [
+    null,
+    "206093d66949a4515a7e6f39699d57ac0ab1fb1dac201779f53b0faffe3710a2"
+  ],
+  "src/server/people.ts": [
+    null,
+    "9f83fd981e1f479ad5b593ea91c4546e1ffdca1337956a9009ef9919e811281e"
+  ],
+  "tests/people.test.ts": [
+    null,
+    "34eef6ba41fa5404a0cfde4df1dfa5b50f08227187a9736dac4bd7737d9404d1"
   ]
 }

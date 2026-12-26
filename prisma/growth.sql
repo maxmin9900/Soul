@@ -12,4 +12,6 @@ CREATE TABLE IF NOT EXISTS "FirstReview" (
 );
 SELECT "employeeId", stage, goal, measure, due, reflection, "reflectionBy", feedback,
        development, "followUp", outcome, "createdAt", "updatedAt" FROM "FirstReview" LIMIT 0;
+ALTER TABLE "OffboardingRequest" ADD COLUMN IF NOT EXISTS "exitDepartmentId" TEXT,
+  ADD COLUMN IF NOT EXISTS "exitTeamId" TEXT, ADD COLUMN IF NOT EXISTS "exitReason" TEXT;
 COMMIT;

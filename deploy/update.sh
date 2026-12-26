@@ -27,7 +27,7 @@ swapon --show
 df -h .
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade adds review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"

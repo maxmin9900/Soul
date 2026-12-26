@@ -1,3 +1,4 @@
+import {managers} from "@/lib/people";
 import { UserRound as ProfileIcon } from "lucide-react";
 import Link from "next/link";
 import { ArrowRight, Bell, BriefcaseBusiness, CheckCheck, ChevronRight, ClipboardList, CreditCard, FileText, Inbox, Megaphone, Network, UsersRound, ChartColumn, UserRound, Settings } from "lucide-react";
@@ -23,6 +24,7 @@ export default async function HomePage() {
   const name=p(user.name,user.nameEn);
   const news=board?.announcements.slice(0,4) ?? [];
   const shortcuts=[
+    ...(managers(user.role)?[{href:"/analytics",text:p("تحلیل منابع انسانی","People analytics"),icon:ChartColumn}]:[]),
     {href:"/growth",text:p("عملکرد و رشد","Performance and growth"),icon:ChartColumn},
     {href:"/skills",text:p("مهارت‌ها و مسیر شغلی","Skills and career"),icon:Network},
     {href:"/me?tab=reports",text:p("گزارش کار","Work reports"),icon:FileText},

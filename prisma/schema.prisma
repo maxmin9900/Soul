@@ -470,6 +470,9 @@ model OnboardingItem {
 }
 
 model OffboardingRequest {
+  exitDepartmentId String?
+  exitTeamId String?
+  exitReason String?
   id         String   @id @default(cuid())
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   employeeId String   @unique

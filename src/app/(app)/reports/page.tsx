@@ -1,3 +1,4 @@
+import {managers} from "@/lib/people";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/server/auth";
 import { can, departmentScope } from "@/lib/permissions";
@@ -12,7 +13,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const filters = { departmentId: dept, range: range as "ALL" | "30" | "90" | "YEAR" | undefined };
   const [data, maturity] = await Promise.all([getReports(user, filters), getMaturity(user, filters)]);
   return (
-    <ReportsWorkspace
+    <ReportsWorkspace analytics={managers(user.role)}
       data={data}
       maturity={maturity}
       scoped={departmentScope(user) !== null}

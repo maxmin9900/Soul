@@ -1,4 +1,5 @@
 "use client";
+import {reasons} from "@/lib/people";
 import { DownloadFile } from "@/components/ui/download";
 import { ValidatedForm, readForm } from "@/components/ui/validated-form";
 
@@ -300,6 +301,7 @@ function OnboardingView({ board, run, pending }: { board: HrBoard; run: RunFn; p
 function OffboardingView({ board, run, pending }: { board: HrBoard; run: RunFn; pending: boolean }) {
   const { t, pick, num, locale } = useLocale();
   const [startFor, setStartFor] = useState(false);
+  const [codes,setCodes]=useState<Record<string,string>>({});
 
   const columns = [
     { id: "REQUESTED", label: t("hr.exitRequests") },
@@ -355,9 +357,14 @@ function OffboardingView({ board, run, pending }: { board: HrBoard; run: RunFn; 
                       ) : null}
 
                       {o.status === "REQUESTED" ? (
-                        <Button size="sm" variant="primary" disabled={pending} onClick={() => run(() => approveOffboarding(o.id))}>
+                        <>
+                        <select className="p-2 rounded border bg-elevated text-xs" aria-label={pick("دلیل خروج","Exit reason")} value={codes[o.id]??""} onChange={e=>setCodes({...codes,[o.id]:e.target.value})}>
+                          <option value="">{pick("دلیل خروج · نامشخص","Exit reason · unknown")}</option>
+                          {reasons.map(([id,fa,en])=><option key={id} value={id}>{pick(fa,en)}</option>)}
+                        </select>
+                        <Button size="sm" variant="primary" disabled={pending} onClick={() => run(() => approveOffboarding(o.id,codes[o.id]))}>
                           {t("hr.approveExit")}
-                        </Button>
+                        </Button></>
                       ) : null}
 
                       {o.items.length > 0 ? (

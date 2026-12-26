@@ -72,3 +72,13 @@ src/server/ai/workspace.ts
 src/server/profile-access.ts
 tests/sprint6.integration.cjs
 tests/workspace-ai.test.ts
+src/app/(app)/analytics/dashboard.tsx
+src/app/(app)/analytics/page.tsx
+src/app/(app)/analytics/people.css
+src/app/(app)/reports/page.tsx
+src/app/api/analytics/route.ts
+src/components/reports/reports-workspace.tsx
+src/lib/people-export.ts
+src/lib/people.ts
+src/server/people.ts
+tests/people.test.ts

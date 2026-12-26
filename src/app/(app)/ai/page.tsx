@@ -29,7 +29,7 @@ export default async function Center(){
   const topics=group?["how many employees","team skill gaps","learning plans",admin?"onboarding count":"hiring request count"]:
     ["my skill gaps","my learning plans","my review",...(u.role==="FINANCE_MANAGER"?["hiring request count"]:[])];
   const results=await Promise.all(topics.map(q=>report(u,q,!fa)));
-  const labels:Record<string,string>={jd:t("شرح شغل","Job description"),resume:t("رزومه","Résumé"),coaching:t("آموزش","Coaching"),
+  const labels:Record<string,string>={analytics:t("تحلیل منابع انسانی","People analytics"),jd:t("شرح شغل","Job description"),resume:t("رزومه","Résumé"),coaching:t("آموزش","Coaching"),
     report:t("گزارش","Report"),guide:t("راهنما","Guide"),documents:t("اسناد","Documents"),growth:t("رشد","Growth"),vision:t("مدارک","Vision")};
   const available=workspaces.filter(([path])=>workspace(path,u.role));
   for(const [path,label,english] of available) labels["workspace:"+path]=t(label,english);

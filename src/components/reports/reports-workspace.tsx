@@ -21,11 +21,13 @@ type Section = MaturityView | "org" | "talent" | "people" | "payroll" | "ess";
 const MATURITY_VIEWS: MaturityView[] = ["report", "evidence", "actions"];
 
 export function ReportsWorkspace({
+  analytics,
   data,
   maturity,
   scoped,
   filters,
 }: {
+  analytics:boolean;
   data: ReportsData;
   maturity: MaturityBoard;
   scoped: boolean;
@@ -92,6 +94,7 @@ export function ReportsWorkspace({
         subtitle={formatDate(new Date(), locale, { year: "numeric", month: "long", day: "numeric" })}
         actions={
           <>
+            {analytics&&<a className="text-xs underline" href="/analytics">{pick("تحلیل منابع انسانی","People analytics")}</a>}
             {!scoped ? (
               <SoulSelect
                 value={filters.departmentId ?? ""}

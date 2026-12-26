@@ -1,6 +1,7 @@
 "use client";
 
-import { Grid3X3, Sparkles as CoreIcon, GraduationCap, ClipboardCheck, Sprout, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
+import {managers} from "@/lib/people";
+import { ChartNoAxesCombined, Grid3X3, Sparkles as CoreIcon, GraduationCap, ClipboardCheck, Sprout, X, House, Globe2, UserRound, Settings, ChevronRight } from "lucide-react";
 import { SoulMark } from "@/components/experience/brand";
 import { setLocale } from "@/server/actions/prefs";
 import { markNotificationsRead } from "@/server/actions/notifications";
@@ -104,6 +105,7 @@ export function AppShell({
     ...(workspaces.includes("hr")?[{href:"/onboarding",label:pick("ورود نیروی جدید","New hires"),icon:ClipboardCheck}]:[]),
     {href:"/accounts",label:pick("حساب و امنیت","Account security"),icon:Settings},
     {href:"/growth",label:pick("عملکرد و رشد","Performance and growth"),icon:Sprout},
+    ...(managers(user.role)?[{href:"/analytics",label:pick("تحلیل منابع انسانی","People analytics"),icon:ChartNoAxesCombined}]:[]),
     {href:"/ai",label:pick("مرکز هوش مصنوعی","AI center"),icon:CoreIcon},
     {href:"/skills",label:pick("مهارت‌ها و مسیر شغلی","Skills and career"),icon:GraduationCap},
     ...workspaces.map(id=>({...ROUTES[id], label:t(ROUTES[id].key)})),

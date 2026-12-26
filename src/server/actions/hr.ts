@@ -1,4 +1,5 @@
 "use server";
+import {reasons} from "@/lib/people";
 import { attachment } from "../files";
 
 import { revalidatePath } from "next/cache";
@@ -149,7 +150,7 @@ export async function startOffboarding(employeeId: string, source: "RESIGNATION"
  * onboarding record — system by system, item by item — plus the fixed
  * documents row (HR Ops, Rule-02/03).
  */
-export async function approveOffboarding(requestId: string): Promise<ActionResult> {
+export async function approveOffboarding(requestId: string, reason=""): Promise<ActionResult> {
   const user = await requireSession();
   assertCan(user.role, "hr.offboarding.manage");
 
@@ -169,6 +170,7 @@ export async function approveOffboarding(requestId: string): Promise<ActionResul
     data: {
       status: "APPROVED",
       approvedDate: new Date(),
+      exitReason:reasons.some(([id])=>reason===id)?reason:null,
       items: {
         create: [
           ...granted.map((i) => ({ type: "SYSTEM", label: `قطع دسترسی: ${i.label}`, labelEn: `Revoke access: ${i.labelEn}` })),
@@ -202,9 +204,13 @@ export async function checkOffboardingItem(itemId: string): Promise<ActionResult
     // Rule-03/05: settlement opens only once every item is ticked.
     const remaining = await tx.offboardingItem.count({ where: { requestId: item.requestId, checked: false } });
     if (remaining === 0) {
+      const before=await tx.offboardingRequest.findUniqueOrThrow({where:{id:item.requestId},select:{
+        employee:{select:{position:{select:{teamId:true,departmentId:true,team:{select:{departmentId:true}}}}}}
+      }});
+      const pos=before.employee.position;
       const req = await tx.offboardingRequest.update({
         where: { id: item.requestId },
-        data: { status: "SETTLEMENT", exitDate: new Date() },
+        data: { status: "SETTLEMENT", exitDate: new Date(), exitTeamId:pos?.teamId??null, exitDepartmentId:pos?.team?.departmentId??pos?.departmentId??null },
       });
       const leaving = await tx.employee.findUnique({ where: { id: req.employeeId }, select: { positionId: true } });
       await tx.employee.update({ where: { id: req.employeeId }, data: { status: "INACTIVE", positionId: null } });
