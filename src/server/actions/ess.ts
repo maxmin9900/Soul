@@ -225,12 +225,12 @@ export async function referIdentity(token?:string):Promise<ActionResult> {
 
 /** Verify bytes before accepting a document. Only signed results can advance step 3. */
 export async function scanIdentityPhoto(input: {
-  token?: string; file: Blob; name: string; slot: ScanSlot; rotation?:number; cloud: boolean;
+  token?: string; file: Blob; name: string; slot: ScanSlot; rotation?:number; row?:number; cloud: boolean;
 }): Promise<ScanVerdict> {
   const link = await wizardLink(input.token);
   if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "expired" };
   if (!allowed("ocr:" + link.employeeId, 15)) return { kind: "busy" };
-  return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true, input.rotation);
+  return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true, input.rotation,input.row);
 }
 
 export async function saveIdentityDocuments(input: {

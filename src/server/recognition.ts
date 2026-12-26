@@ -1,10 +1,11 @@
 import "server-only";
-import { documentPhoto, ocrImage } from "../../scripts/document-image.mjs";
+import {digitLine} from "@/lib/digit-line";
+import { documentPhoto, cardRegion, ocrImage } from "../../scripts/document-image.mjs";
 import { execFile } from "node:child_process";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { complete } from "./avalai";
-import { resolveEvidence, localEvidence, visionEvidence, type IdentityFields, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
+import { readIdToken, normalizedName, resolveEvidence, localEvidence, visionEvidence, type IdentityFields, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
 import { isValidNationalId, MAX_DOCUMENT_BYTES, MIN_DOCUMENT_BYTES, MIN_DOCUMENT_EDGE, toLatinDigits } from "@/lib/validation";
 
 const secret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
@@ -24,11 +25,11 @@ export function verifyScan(receipt: string, link: string, slot: ScanSlot) {
 function readLocal(image: Buffer, pass:number) {
   return new Promise<string>((resolve, reject) => {
     const dir = existsSync(".tessdata/fas.traineddata") ? ["--tessdata-dir", ".tessdata"] : [];
-    const child = execFile("tesseract", ["stdin", "stdout", ...dir, "-l", "fas", "--psm", pass===3?"11":"6", "-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=0"],
+    const child = execFile("tesseract", ["stdin", "stdout", ...dir, "-l", "fas", "--psm", pass===4?"13":pass===5?"7":pass===3?"11":"6", ...(pass===5?["-c","tessedit_char_whitelist=۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩0123456789"]:[]), "-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=0"],
       { timeout: 10500, maxBuffer: 1500000, env: { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, OMP_THREAD_LIMIT: "1" } },
       (err, output) => {
         if (err) return reject(new Error("OCR_UNAVAILABLE"));
-        const lines = output.split("\n").map(row => row.split("\t")).filter(col => col[0] === "5" && Number(col[10]) >= 22);
+        const lines = output.split("\n").map(row => row.split("\t")).filter(col => col[0] === "5" && Number(col[10]) >= (pass===5?0:22));
         resolve(lines.map((col,i) => (i && col.slice(1,5).join()!==lines[i-1].slice(1,5).join()?"\n":" ")+col[11]).join(""));
       });
     child.stdin?.on("error", () => reject(new Error("OCR_INPUT")));
@@ -44,12 +45,14 @@ async function readVision(image: Buffer) {
   return visionEvidence(data);
 }
 
-async function localScan(photo:Buffer,slot:ScanSlot){
+async function localScan(photo:Buffer,slot:ScanSlot,row:number){
   // EXIF is already applied. Phone photos can still contain sideways pixels.
   const deadline=Date.now()+38_000;
   const normal=await ocrImage(photo);
   const portrait=normal.readUInt32BE(20)>normal.readUInt32BE(16);
   const order=portrait && slot!=="birthCertificate"?[270,90,0,180]:[0,180,270,90];
+  const numberReads=new Map<number,string[]>();
+  const titles=new Map<number,string>();
   const attempts=new Map<number,ReturnType<typeof localEvidence>[]>();
   for(const angle of order) attempts.set(angle,[]);
   // Probe each direction at reduced resolution, then collect independent
@@ -57,7 +60,21 @@ async function localScan(photo:Buffer,slot:ScanSlot){
   const read=async(angle:number,pass:number)=>{
     if(Date.now()>deadline) throw Error("OCR_TIMEOUT");
     const png=angle===0 && pass===0?normal:await ocrImage(photo,pass,angle);
-    const item=localEvidence(await readLocal(png,pass));
+    const text=await readLocal(png,pass);
+    let item=localEvidence(text);
+    if(!item.kind && slot==="cardFront"){
+      const words=normalizedName(text);
+      if(["نامپدر","نامخانوادگی","تاریختولد","پایاناعتبار"].filter(s=>words.includes(s)).length>=2){
+        if(!titles.has(angle)){
+          const full=await ocrImage(photo,3,angle);
+          titles.set(angle,await readLocal(await cardRegion(full,row,"title"),4));
+        }
+        item=localEvidence(titles.get(angle)+"\n"+text);
+      }
+      if(item.fields.nationalId && !item.kind){
+        numberReads.set(angle,[...(numberReads.get(angle)??[]),item.fields.nationalId]);
+      }
+    }
     if(item.kind) attempts.get(angle)!.push(item);
   };
   const passes=[1,0,2,3];
@@ -72,6 +89,27 @@ async function localScan(photo:Buffer,slot:ScanSlot){
           await read(angle,extra);
         }
       }
+      if(slot==="cardFront" && items.every(i=>i.kind==="cardFront")){
+        const add=(nationalId:string)=>items.push({kind:"cardFront",fields:{nationalId}});
+        for(const id of numberReads.get(angle)??[]) add(id);
+        const upright=await ocrImage(photo,3,angle);
+        // Look near the expected row before showing the manual alignment control.
+        const nearby=row===26?[26,22,30,18,34,38]:[row];
+        const candidates=new Set<string>();
+        for(const y of nearby){
+          if(Date.now()>deadline)break;
+          const id=digitLine(await cardRegion(upright,y,"raw"));
+          if(id)candidates.add(id);
+        }
+        for(const id of candidates)add(id);
+        if(!items.some(i=>i.fields.nationalId) && Date.now()<deadline){
+          const id=readIdToken(await readLocal(await cardRegion(upright,row),5));
+          if(id)add(id);
+        }
+        if(new Set(items.map(i=>i.fields.nationalId).filter(Boolean)).size>1 && candidates.size){
+          return {kind:"cardFront" as const,fields:{} as IdentityFields,angle};
+        }
+      }
       return {...resolveEvidence(items),angle};
     }
   }
@@ -79,8 +117,8 @@ async function localScan(photo:Buffer,slot:ScanSlot){
 }
 
 let running = 0;
-export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, link: string, cloud: boolean, rotation=0): Promise<ScanVerdict> {
-  if(![0,90,180,270].includes(rotation)) return {kind:"unreadable"};
+export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, link: string, cloud: boolean, rotation=0,row=26): Promise<ScanVerdict> {
+  if(!Number.isInteger(row) || row<10 || row>50 || ![0,90,180,270].includes(rotation)) return {kind:"unreadable"};
   if (running >= 1) return { kind: "busy" };
   if (!(file instanceof Blob) || !slots.includes(slot) || file.size < MIN_DOCUMENT_BYTES || file.size > MAX_DOCUMENT_BYTES)
     return { kind: "unreadable" };
@@ -90,12 +128,12 @@ export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, 
     if (!photo) return { kind: "unreadable" };
     let result;
     try {
-      result = cloud ? {...await readVision(photo),angle:0} : await localScan(photo,slot);
+      result = cloud ? {...await readVision(photo),angle:0} : await localScan(photo,slot,row);
     } catch { return { kind: "unavailable" }; }
     if(!result.kind) return {kind:"uncertain"};
     const fields=result.fields;
     if (result.kind !== slot) return { kind: "wrongDocument", looksLike: result.kind };
-    if (slot === "cardFront" && !fields.nationalId) return { kind: "missingId" };
+    if (slot === "cardFront" && !fields.nationalId) return { kind: "missingId",rotation:(rotation+result.angle)%360 };
     const evidence: Evidence = {
       link, slot, name: name.replace(/[\x00-\x1f/\\]/g,"_").slice(-180) || slot,
       hash: createHash("sha256").update(photo).digest("hex"),

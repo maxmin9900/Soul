@@ -38,3 +38,12 @@ test("reject unresolved conflicts and accept a whole number supported by two pas
  assert.equal(resolveEvidence(reads).fields.nationalId,"1234567891");
  assert.equal(resolveEvidence([...reads,localEvidence("شناسنامه نام پدر نام مادر")]).kind,null);
 });
+
+import {readIdToken} from "../src/lib/document-scan";
+test("preserve leading zeroes, bidi marks and mixed digit scripts",()=>{
+ assert.equal(readIdToken("شماره ملی ۰۰۱\u200f-٢٣۴ ۵۶۷۹"),"0012345679");
+ assert.equal(readIdToken("0012345678"),undefined);
+ assert.equal(readIdToken("00123\n45679"),undefined);
+ assert.equal(readIdToken("0012345679 / 1234567891"),undefined);
+ assert.equal(readIdToken("10012345679"),undefined);
+});

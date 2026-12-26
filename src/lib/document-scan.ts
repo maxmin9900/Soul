@@ -5,7 +5,8 @@ export type ScanSlot = typeof slots[number];
 export type ScanVerdict =
   | { kind: "confirmed" | "readable"; receipt: string; rotation?:number; fields?: IdentityFields }
   | { kind: "wrongDocument"; looksLike: ScanSlot | null }
-  | { kind: "uncertain" | "expired" | "oversize" | "unreadable" | "unavailable" | "mismatch" | "busy" | "missingId" };
+  | { kind: "uncertain" | "expired" | "oversize" | "unreadable" | "unavailable" | "mismatch" | "busy" }
+  | {kind:"missingId"; rotation?:number};
 
 export function identifyDocument(text: string) {
   const words = toLatinDigits(text).normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c\u200fـ:،./-]/g,"");
@@ -23,8 +24,7 @@ export function identifyDocument(text: string) {
         count(["کدپستی","تاریخصدور","نشانی","محلصدور","پیداکردن","پستی","صندوقپست","شمارهسریال","سریالکارت","یافتن","درصورتپیدا","ادارهپست","تاریخانقضا","کارترا"]) >= 1)
       kind = "cardBack";
   }
-  const numbers = toLatinDigits(text).replace(/(\d)[ \t‌-]+(?=\d)/g,"$1").match(/(?<!\d)\d{10}(?!\d)/g) ?? [];
-  const id = numbers.find(isValidNationalId);
+  const id=readIdToken(text);
   return { kind, id };
 }
 
@@ -58,9 +58,9 @@ export function identityFields(raw:Record<string,unknown>):IdentityFields{
     const n=clean(v);
     return /^[آ-غف-ی‌ ]{2,55}$/u.test(n) && !/[۰-۹٠-٩]/.test(n) && !/شماره|تولد|خانوادگی|نام پدر|جمهوری|اعتبار/.test(n)?n:undefined;
   };
-  const nationalId=toLatinDigits(clean(raw.nationalId)).replace(/\s/g,"");
+  const nationalId=readIdToken(clean(raw.nationalId));
   return {firstName:name(raw.firstName),lastName:name(raw.lastName),birthDate:documentDate(clean(raw.birthDate)),
-    nationalId:isValidNationalId(nationalId)?nationalId:undefined};
+    nationalId};
 }
 
 export function localEvidence(text:string) {
@@ -96,4 +96,12 @@ export function resolveEvidence(items:ReturnType<typeof localEvidence>[]):Return
     else if(values.length) return {kind:null,fields:{}};
   }
   return {kind,fields};
+}
+
+export function readIdToken(text:string){
+  const clean=toLatinDigits(text.normalize("NFKC"))
+    .replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"")
+    .replace(/(\d)[ \t‐‑–—−ـ-]+(?=\d)/g,"$1");
+  const ids=new Set((clean.match(/(?<!\d)\d{10}(?!\d)/g)??[]).filter(isValidNationalId));
+  return ids.size===1?[...ids][0]:undefined;
 }

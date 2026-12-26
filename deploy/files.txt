@@ -89,3 +89,6 @@ src/lib/document-scan.ts
 tests/identity.test.ts
 tests/upload-queue.test.ts
 scripts/check-image.cjs
+scripts/train-digits.py
+src/lib/digit-line.ts
+src/lib/digit-weights.json

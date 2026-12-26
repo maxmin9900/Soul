@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         const file = form.get("file");
         const slot = slots.find(s => s === field("slot"));
         if (!slot || !(file instanceof File) || file.size > MAX_DOCUMENT_BYTES) return invalid();
-        return respond(await scanIdentityPhoto({token, file, name:file.name, slot, rotation:Number(field("rotation")), cloud:field("cloud")==="true"}));
+        return respond(await scanIdentityPhoto({token, file, name:file.name, slot, row:Number(field("row") || 26), rotation:Number(field("rotation")), cloud:field("cloud")==="true"}));
       }
       case "documents":
         return respond(await saveIdentityDocuments({

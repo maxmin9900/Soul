@@ -50,3 +50,19 @@ export async function ocrImage(photo, pass = 0, rotation = 0) {
   if (!result) throw new Error("IMAGE_UNAVAILABLE");
   return result;
 }
+
+// Operate on a server-normalized, upright image. Never pass user geometry to magick.
+export async function cardRegion(png, row=26, mode="digits"){
+  if(!Number.isInteger(row)||row<10||row>50)throw Error("Invalid row");
+  const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+  const title=mode==="title";
+  const height=Math.round(h*(title ? 0.195 : 0.12));
+  const rect=title?w+"x"+height+"+0+0":
+    Math.round(w*.44)+"x"+height+"+"+Math.round(w*.36)+"+"+Math.round(h*(row-6)/100);
+  const options=title?["-colorspace","gray","-threshold","60%","-trim","+repage","-bordercolor","white","-border","18","PNG:-"]:
+    mode==="raw"?["-resize","900x","-depth","8","gray:-"]:
+    ["-resize","950x160","-contrast-stretch","1%x1%","-bordercolor","white","-border","18","PNG:-"];
+  const data=await magick(png,[...limits,"PNG:-","-crop",rect,"+repage",...options]);
+  if(!data)throw Error("IMAGE_UNAVAILABLE");
+  return data;
+}
