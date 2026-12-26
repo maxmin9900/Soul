@@ -26,3 +26,17 @@ test("quick uploads are serialized, private by default and recover after failure
   assert.deepEqual(results[2],{status:"fulfilled",value:{kind:"uncertain"}});
  }finally{global.fetch=original;}
 });
+
+test("manual rotation is passed to the server without enabling cloud",async()=>{
+ const original=global.fetch;
+ try{
+  global.fetch=async (_,init)=>{
+    const body=init?.body as FormData;
+    assert.equal(body.get("rotation"),"270");
+    assert.equal(body.get("cloud"),"false");
+    return Response.json({kind:"readable",rotation:270,receipt:"sample"});
+  };
+  const result=await scanIdentityPhoto({file:new File(["test"],"test.jpg"),slot:"cardFront",cloud:false,rotation:270});
+  assert.equal(result.kind,"readable");
+ }finally{global.fetch=original;}
+});

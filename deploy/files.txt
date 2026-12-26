@@ -88,3 +88,4 @@ src/components/ess/profile-client.ts
 src/lib/document-scan.ts
 tests/identity.test.ts
 tests/upload-queue.test.ts
+scripts/check-image.cjs

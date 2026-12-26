@@ -764,12 +764,43 @@ function UploadBox({
   invalid?: boolean;
   error?: string | null;
 }) {
-  const { t } = useLocale();
+  const { t,locale } = useLocale();
   const [preview,setPreview]=useState("");
+  const [rotation,setRotation]=useState(0);
+  const original=useRef<File|null>(null);
   useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview)},[preview]);
   const filled = Boolean(fileName);
   const revision = useRef(0);
+  async function check(file:File,angle:number){
+    const current=++revision.current;
+    setRotation(angle);
+    onPick("");
+    onReject(null);
+    onScan("running");
+    try {
+      if(original.current!==file){
+        original.current=null;
+        setPreview("");
+        const problem=await checkDocumentImage(file);
+        if(current!==revision.current) return;
+        if(problem){ onReject(problem); onScan(undefined); return; }
+        original.current=file;
+        if(["image/jpeg","image/webp","image/png"].includes(file.type.toLowerCase()))
+          setPreview(URL.createObjectURL(file));
+      }
+      const result=await scanIdentityPhoto({file,slot,token,cloud,rotation:angle});
+      if(current!==revision.current) return;
+      if("receipt" in result){
+        onPick(file.name);
+        setRotation(result.rotation??angle);
+      }
+      onScan(result);
+    }catch{
+      if(current===revision.current) onScan({kind:"unavailable"});
+    }
+  }
   return (
+    <div className="min-w-0 text-center">
     <label
       className="flex flex-col items-center gap-2 px-4 py-5 rounded-xl cursor-pointer text-center"
       style={{
@@ -785,27 +816,7 @@ function UploadBox({
           const file = e.target.files?.[0];
           if (!file) return;
           e.target.value = "";
-          const current = ++revision.current;
-          setPreview("");
-          onPick("");
-          onReject(null);
-          onScan("running");
-          try {
-            const problem = await checkDocumentImage(file);
-            if (revision.current !== current) return;
-            if (problem) {
-              onReject(problem);
-              onScan(undefined);
-              return;
-            }
-            if(/^image\/(jpeg|webp|png)$/i.test(file.type)) setPreview(URL.createObjectURL(file));
-            const result = await scanIdentityPhoto({ file, slot, token, cloud });
-            if (revision.current !== current) return;
-            if ("receipt" in result) onPick(file.name);
-            onScan(result);
-          } catch {
-            if (revision.current === current) onScan({ kind: "unavailable" });
-          }
+          await check(file,0);
         }}
       />
       <span
@@ -831,9 +842,19 @@ function UploadBox({
           {error}
         </span>
       ) : null}
-      {preview && <img src={preview} alt={label} className="max-h-28 max-w-full rounded-lg object-contain" />}
+      {preview && <img src={preview} alt={label} className="size-24 max-w-full rounded-lg object-contain" style={{transform:"rotate("+rotation+"deg)"}} />}
       {scan ? <ScanNote verdict={scan} /> : null}
     </label>
+    {original.current && !filled && scan && scan!=="running" &&
+      <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
+        {preview && <button type="button" className="rounded-lg border px-3 py-2"
+          onClick={()=>setRotation(r=>(r+270)%360)}>{locale==="fa"?"۹۰° به چپ":"Rotate left 90°"}</button>}
+        <button type="button" className="rounded-lg border px-3 py-2"
+          onClick={()=>original.current && check(original.current,rotation)}>
+          {cloud?(locale==="fa"?"بررسی مجدد ابری":"Retry in cloud"):(locale==="fa"?"بررسی مجدد محلی":"Retry locally")}
+        </button>
+      </div>}
+    </div>
   );
 }
 
@@ -849,7 +870,7 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
   }
   if(verdict.kind==="uncertain" || verdict.kind==="expired" || verdict.kind==="oversize"){
     const msg={
-      uncertain:["نوع مدرک مشخص نشد. هر چهار گوشه و نوشته‌ها را با نور یکنواخت و بدون بازتاب ثبت کنید.","Could not identify document. Include all corners and avoid glare."],
+      uncertain:["نوع مدرک مشخص نشد. نوشته‌ها را افقی کنید و دوباره بررسی کنید. اگر عکس تار است یا بازتاب دارد، تصویر واضح‌تری انتخاب کنید.","Rotate until text is upright and retry. Avoid blur and glare."],
       expired:["دوباره وارد فرم شوید.","Please reopen the form and verify access."],
       oversize:["حجم فایل از حد مجاز سرور بیشتر است.","Upload exceeds the server limit."]
     }[verdict.kind];

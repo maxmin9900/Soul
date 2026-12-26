@@ -28,7 +28,7 @@ function magick(input, args) {
 }
 
 /** @param {Buffer} data @param {number} minimum @returns {Promise<Buffer|null>} */
-export async function documentPhoto(data, minimum) {
+export async function documentPhoto(data, minimum, rotation = 0) {
   const format = decoder(data);
   if (!format) return null;
   const meta = await magick(data, ["identify","-quiet","-ping",...limits,"-format","%w %h %n",format]);
@@ -37,13 +37,13 @@ export async function documentPhoto(data, minimum) {
   if (Math.min(w,h)<minimum || w*h>36000000) return null;
   const shrink = format === "JPEG:-" && Math.max(w,h)>2400 ? ["-define","jpeg:size=1850x1850"] : [];
   return magick(data, [...limits,"-regard-warnings",...shrink,format,
-    "-auto-orient","-resize","1850x1850>","-background","white","-alpha","remove","-alpha","off",
+    "-auto-orient",...([90,180,270].includes(rotation)?["-rotate",String(rotation)]:[]),"-resize","1850x1850>","-background","white","-alpha","remove","-alpha","off",
     "-colorspace","sRGB","-strip","-quality","93","JPEG:-"]);
 }
 
 /** @param {Buffer} photo @returns {Promise<Buffer>} */
-export async function ocrImage(photo, pass = 0) {
-  const result = await magick(photo, [...limits,"JPEG:-","-colorspace","Gray",...(pass===0?["-normalize"]:[]),
+export async function ocrImage(photo, pass = 0, rotation = 0) {
+  const result = await magick(photo, [...limits,"JPEG:-","-colorspace","Gray",...([90,180,270].includes(rotation)?["-rotate",String(rotation)]:[]),...(pass===0?["-normalize"]:[]),
     ...(pass === 1 ? ["-resize","80%"] :
         pass === 2 ? ["-resize","50%"] : []),
     "-strip","PNG:-"]);

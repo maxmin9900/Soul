@@ -3,7 +3,7 @@ import { isValidBirthDate, isValidNationalId, toLatinDigits } from "./validation
 export const slots = ["cardFront", "cardBack", "birthCertificate"] as const;
 export type ScanSlot = typeof slots[number];
 export type ScanVerdict =
-  | { kind: "confirmed" | "readable"; receipt: string; fields?: IdentityFields }
+  | { kind: "confirmed" | "readable"; receipt: string; rotation?:number; fields?: IdentityFields }
   | { kind: "wrongDocument"; looksLike: ScanSlot | null }
   | { kind: "uncertain" | "expired" | "oversize" | "unreadable" | "unavailable" | "mismatch" | "busy" | "missingId" };
 

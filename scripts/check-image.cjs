@@ -13,6 +13,14 @@ async function check() {
     assert.equal(png.readUInt32BE(16),720);
     assert.equal(png.readUInt32BE(20),640);
     if (codec==="PNG" && process.argv.includes("--ocr")) {
+      for (const angle of [0,90,180,270]) {
+        const rotated = await ocrImage(photo,0,angle);
+        const width = angle%180 ? 640 : 720;
+        assert.equal(rotated.readUInt32BE(16),width);
+        assert.equal(rotated.readUInt32BE(20),1360-width);
+        const restored = execFileSync("magick",["png:-","-rotate",String(-angle),"-depth","8","gray:-"],{input:rotated});
+        assert.ok(restored.equals(execFileSync("magick",["png:-","-depth","8","gray:-"],{input:png})));
+      }
       const tsv = execFileSync("tesseract",["stdin","stdout","--tessdata-dir",".tessdata","-l","fas","--psm","6","-c","tessedit_create_tsv=1","-c","tessedit_create_txt=0"],
         { input:png, timeout:18000, env:{PATH:process.env.PATH,OMP_THREAD_LIMIT:"1"} });
       assert.match(tsv.toString(),/^level\tpage_num/);

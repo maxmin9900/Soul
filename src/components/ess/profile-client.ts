@@ -25,8 +25,8 @@ export const saveIdentityDocuments: typeof actions.saveIdentityDocuments = ({rec
   post("documents",{...data,...receipts});
 export const referIdentity=(token?:string)=>post("refer",{token});
 let scanQueue=Promise.resolve();
-export async function scanIdentityPhoto(input: {file:File; slot:ScanSlot; cloud:boolean; token?:string}): Promise<ScanVerdict> {
-  const request=scanQueue.then(()=>post("scan",{...input,cloud:String(input.cloud)}));
+export async function scanIdentityPhoto(input: {file:File; slot:ScanSlot; cloud:boolean; rotation?:number; token?:string}): Promise<ScanVerdict> {
+  const request=scanQueue.then(()=>post("scan",{...input,rotation:String(input.rotation??0),cloud:String(input.cloud)}));
   scanQueue=request.then(()=>{},()=>{});
   const result=await request;
   if(result?.error==="TOO_LARGE") return {kind:"oversize"};

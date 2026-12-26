@@ -1,7 +1,6 @@
 {
   "package-lock.json": "c20c4277ae719fd83e9e7d682d1d7e129bdb2230f3fb659f489e13a4f74c6959",
   "public/ocr/fas.traineddata.gz": "26d3a6981cbfb5c79920981edaff6eb6c9289b420ff90a99480d65da94a840cb",
-  "scripts/check-image.cjs": "e839066b944fb52fbdeefdc22ece11e6d7652b40443c54bfae536dc5f8f832c2",
   "scripts/copy-ocr-assets.mjs": "04641921429d4fdc97607dc8827c5322d1985f8c23f112476ac89bb1d5f876ae",
   "src/app/(app)/error.tsx": "d97e52e104107f3c4db33fba42969e8749df5c23953139d09c51be1a330f3135",
   "src/app/(app)/hr/page.tsx": "6571d3f3dc7fe79359c90d834aeb44cafae2a98931a638314acea8183d22a3eb",

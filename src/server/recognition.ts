@@ -44,29 +44,53 @@ async function readVision(image: Buffer) {
   return visionEvidence(data);
 }
 
-async function localScan(photo:Buffer){
-  const observations:ReturnType<typeof localEvidence>[]=[];
-  for(let pass=0;pass<4;pass++){
-    const result=localEvidence(await readLocal(await ocrImage(photo,pass),pass));
-    if(result.kind) observations.push(result);
-    if(result.kind && result.kind!=="cardFront" && !result.fields.nationalId) break;
-    if(pass>=2 && observations.length) break;
+async function localScan(photo:Buffer,slot:ScanSlot){
+  // EXIF is already applied. Phone photos can still contain sideways pixels.
+  const deadline=Date.now()+38_000;
+  const normal=await ocrImage(photo);
+  const portrait=normal.readUInt32BE(20)>normal.readUInt32BE(16);
+  const order=portrait && slot!=="birthCertificate"?[270,90,0,180]:[0,180,270,90];
+  const attempts=new Map<number,ReturnType<typeof localEvidence>[]>();
+  for(const angle of order) attempts.set(angle,[]);
+  // Probe each direction at reduced resolution, then collect independent
+  // full-size and smaller reads only for the orientation with evidence.
+  const read=async(angle:number,pass:number)=>{
+    if(Date.now()>deadline) throw Error("OCR_TIMEOUT");
+    const png=angle===0 && pass===0?normal:await ocrImage(photo,pass,angle);
+    const item=localEvidence(await readLocal(png,pass));
+    if(item.kind) attempts.get(angle)!.push(item);
+  };
+  const passes=[1,0,2,3];
+  for(const [index,pass] of passes.entries()){
+    for(const angle of order){
+      await read(angle,pass);
+      const items=attempts.get(angle)!;
+      if(!items.length) continue;
+      if(items[0].kind==="cardFront" || items[0].fields.nationalId){
+        for(const extra of passes.slice(index+1)){
+          if(extra===3 && items.some(i=>i.fields.nationalId)) break;
+          await read(angle,extra);
+        }
+      }
+      return {...resolveEvidence(items),angle};
+    }
   }
-  return resolveEvidence(observations);
+  return {...resolveEvidence([]),angle:0};
 }
 
 let running = 0;
-export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, link: string, cloud: boolean): Promise<ScanVerdict> {
+export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, link: string, cloud: boolean, rotation=0): Promise<ScanVerdict> {
+  if(![0,90,180,270].includes(rotation)) return {kind:"unreadable"};
   if (running >= 1) return { kind: "busy" };
   if (!(file instanceof Blob) || !slots.includes(slot) || file.size < MIN_DOCUMENT_BYTES || file.size > MAX_DOCUMENT_BYTES)
     return { kind: "unreadable" };
   running++;
   try {
-    const photo = await documentPhoto(Buffer.from(await file.arrayBuffer()), MIN_DOCUMENT_EDGE);
+    const photo = await documentPhoto(Buffer.from(await file.arrayBuffer()), MIN_DOCUMENT_EDGE, rotation);
     if (!photo) return { kind: "unreadable" };
     let result;
     try {
-      result = cloud ? await readVision(photo) : await localScan(photo);
+      result = cloud ? {...await readVision(photo),angle:0} : await localScan(photo,slot);
     } catch { return { kind: "unavailable" }; }
     if(!result.kind) return {kind:"uncertain"};
     const fields=result.fields;
@@ -78,7 +102,7 @@ export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, 
       fields, nationalId: fields.nationalId, expires: Date.now() + 1800000,
     };
     const data = Buffer.from(JSON.stringify(evidence)).toString("base64url");
-    return { kind: "readable", fields, receipt: data + "." + sign(data).toString("base64url") };
+    return { kind: "readable", rotation:(rotation+result.angle)%360, fields, receipt: data + "." + sign(data).toString("base64url") };
   } catch (error) {
     if (error instanceof Error && error.message === "IMAGE_UNAVAILABLE") return { kind: "unavailable" };
     return { kind: "unreadable" };
