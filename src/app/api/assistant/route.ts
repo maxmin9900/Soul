@@ -1,3 +1,5 @@
+import {workspace} from "@/lib/workspace-ai";
+import {workspaceAdvice} from "@/server/ai/workspace";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/server/auth";
 import { db } from "@/server/db";
@@ -46,7 +48,9 @@ async function handle(request: Request) {
   }
   if(!h.get("content-type")?.startsWith("application/json")||Number(h.get("content-length"))>9000) return reply(400);
   const data=await request.json().catch(()=>null);
-  const question=typeof data?.question==="string"?data.question.trim():"";
+  const area=workspace(data?.area,user.role);
+  if(data?.area!==undefined&&!area) return reply(403);
+  const question=area?area[data.locale==="en"?2:1]:typeof data?.question==="string"?data.question.trim():"";
   if(!question||question.length>600) return reply(400);
   if(!allowed("assistant:"+user.userId,15)) return reply(429);
   if(sensitive.test(question)) return reply(422);
@@ -56,7 +60,7 @@ async function handle(request: Request) {
   if(id&&!chat) return reply(404);
   const turns=chat?.turns??[];
   const previous=turns.find(t=>!languageSwitch(t.question)&&!t.mode.endsWith("social"))?.question??turns[0]?.question??"";
-  const result=await ask(user,question,previous,data.locale==="en");
+  const result=area?await workspaceAdvice(user,area[0],data.locale==="en"):await ask(user,question,previous,data.locale==="en");
   const turn={question,language:data.locale==="en"?"en":"fa",answer:result.answer.replace(/avalai/gi,"Soul AI"),
     mode:result.mode,sources:result.sources};
   const nested={turns:{create:turn}};

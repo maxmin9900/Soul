@@ -1,3 +1,4 @@
+import {workspaces,workspace} from "@/lib/workspace-ai";
 import Link from "next/link";
 import {getLocale} from "@/i18n/server";
 import {requireSession} from "@/server/auth";
@@ -22,6 +23,7 @@ export default async function Center(){
     db.aiRun.findMany({where,orderBy:{createdAt:"desc"},take:25}),
     db.aiRun.count({where:{...cloud,estimatedCost:null}})
   ]);
+  const counts=await db.aiRun.groupBy({by:["feature","status"],where:{...where,feature:{startsWith:"workspace:"}},_count:true});
   const config=policy??defaults;
   const configured=!!process.env.AVALAI_API_KEY&&config.enabled;
   const topics=group?["how many employees","team skill gaps","learning plans",admin?"onboarding count":"hiring request count"]:
@@ -29,6 +31,8 @@ export default async function Center(){
   const results=await Promise.all(topics.map(q=>report(u,q,!fa)));
   const labels:Record<string,string>={jd:t("شرح شغل","Job description"),resume:t("رزومه","Résumé"),coaching:t("آموزش","Coaching"),
     report:t("گزارش","Report"),guide:t("راهنما","Guide"),documents:t("اسناد","Documents"),growth:t("رشد","Growth"),vision:t("مدارک","Vision")};
+  const available=workspaces.filter(([path])=>workspace(path,u.role));
+  for(const [path,label,english] of available) labels["workspace:"+path]=t(label,english);
   const role={CEO:t("مدیرعامل","CEO"),HR_MANAGER:t("منابع انسانی","HR"),DEPARTMENT_MANAGER:t("مدیر واحد","Department manager"),
     EMPLOYEE:t("کارمند","Employee"),FINANCE_MANAGER:t("مدیر مالی","Finance manager")}[u.role];
   return <div className="sk-root soul-scroll"><div className="sk-wrap">
@@ -50,6 +54,17 @@ export default async function Center(){
         <p>{t("درخواست‌های بدون هزینه مشخص","Unpriced requests")} {unpriced}</p>
         <small>{t("اگر مصرف از سرویس نرسد، رزرو تخمینی تا پایان روز باقی می‌ماند.","If the provider omits usage, the estimate remains reserved until midnight UTC.")}</small></article>
     </section>
+    <details>
+      <summary className="cursor-pointer font-bold py-3">{t("راهنمای هوشمند هر بخش · امروز","Workspace assistant · today")}</summary>
+      <p>{t("در هر صفحه، دستیار بالای صفحه را باز کنید و پیشنهاد همان بخش را بزنید. اعداد از سامانه خوانده می‌شوند و فقط موضوع کلی به مدل ارسال می‌شود.","Open the assistant on each page and choose its suggested task. Counts stay local. Only the workflow topic is sent to the model.")}</p>
+      <section className="sk-grid">{available.map(([path])=>{
+        const key="workspace:"+path;
+        const count=(status:string)=>counts.find(c=>c.feature===key&&c.status===status)?._count??0;
+        return <article key={path}><Link href={path}>{labels[key]} ↗</Link>
+          <p>{t("پاسخ سرویس","Service responses")} {count("OK")} · {t("خطا","Errors")} {count("ERROR")} · {t("محلی","Local")} {count("LOCAL")}</p>
+        </article>;
+      })}</section>
+    </details>
     {admin&&<Settings config={config} fa={fa} model={defaultModel()} configured={!!process.env.AVALAI_API_KEY}/>}
     <article><h2>{t("آخرین پردازش‌های وب","Recent web runs")}</h2>
       <small>{t("فقط فراداده ثبت می‌شود. زمان‌ها بر حسب UTC است.","Only metadata is logged. Times are UTC.")}</small>

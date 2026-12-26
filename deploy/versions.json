@@ -80,7 +80,8 @@
   "src/components/ess/profile-wizard.tsx": [
     "1e445929ce2838eeea30b6ed028bd8bc6c12dca3b49b8474bb69c4d3ab2c99e4",
     "3715e53b5f744edbf46d2f04006bf5c83e49c9059308e5c89ff5905e0da8523c",
-    "dbb843e06979ca6ac92df2b203420bf7ac682e74e7bb960c6abfe2c2c7548b69"
+    "dbb843e06979ca6ac92df2b203420bf7ac682e74e7bb960c6abfe2c2c7548b69",
+    "e2048458768fa825628be37fe195c9e26d710075cf8f3fe2782883036e90f8aa"
   ],
   "src/i18n/dictionary.ts": [
     "527bf11461abea3363e927da4c381033105c60fa063235e1354e926550a9da11",
@@ -98,7 +99,8 @@
     "19a60d0b0741873a1bdd2e11fa873e3154196a18e2f25f36ac25d4a46aa0463f",
     "8af5c0f72077d7fcfe3892b3259e28c289900fe6d1e14148b96bcdc345a1fe4d",
     "082e4eb691b2b9f6425134e339135274eff3e99d216c53b19e0bcdbc54b0e015",
-    "ecca3081e8d0881d46e8c28ded39f54114c09073508cc80ebfa1d317dd9d4222"
+    "ecca3081e8d0881d46e8c28ded39f54114c09073508cc80ebfa1d317dd9d4222",
+    "5b8e1be514f7481b4a349779b53fb3ca748f8341adaa206a3d758e7f54042dad"
   ],
   "src/server/queries/ess.ts": [
     "b032b091b24a1de4d935f25ae8e9972de5b11e94f94a19d16494399431cdd912",
@@ -205,7 +207,8 @@
   ],
   "src/app/(app)/ai/page.tsx": [
     null,
-    "1b02f0e787bca213eaaa24527e08337659412effa2c0ff7e12e72b3db900983e"
+    "1b02f0e787bca213eaaa24527e08337659412effa2c0ff7e12e72b3db900983e",
+    "8b52a9b5fdd3cfc2ae1347077082d8073e9017e6f2cae01c50df38cc91108294"
   ],
   "src/app/(app)/ai/settings.tsx": [
     null,
@@ -221,13 +224,15 @@
   "src/app/api/assistant/route.ts": [
     "7063db92cc0a09a0ba913cd7584e4a2eb014e71986e881c6681275466c534847",
     "5237c707ee69b083e5a52ea6244a20da82b73ac8851f0b2d8fdf7d8fc75816bd",
-    "5bd85a093940654f3d705725f7e2708ba1faf84f3a9b1b8bf1caf394983b96a3"
+    "5bd85a093940654f3d705725f7e2708ba1faf84f3a9b1b8bf1caf394983b96a3",
+    "e7ccd488a01238e7f9438833e3ac4ae3ea5a46dfc79977360da1fc178525511a"
   ],
   "src/components/shell/assistant.tsx": [
     "90ebe996ce322bf3080d4891cb978f144d05c4f875de1c904660a47b4d0b2517",
     "0c9c1d3c67e8914d902d8ca7ffa7984dd61ea1e343bace8f0c38c692726a5409",
     "4e7caea773edebd9ba31eb31319149f7efccc726c2d1dd3f83081ee1013c9a19",
-    "3e384af8fdf25bb5bfc97de864a5a9543e8ff7d76cfb6859a705169b01bf765c"
+    "3e384af8fdf25bb5bfc97de864a5a9543e8ff7d76cfb6859a705169b01bf765c",
+    "e4644e32e8260abab0c69fe3d1f9bf1c619001a46eadfc1950d9f780ad11d592"
   ],
   "src/lib/ai-core.ts": [
     null,
@@ -237,7 +242,8 @@
   "src/lib/help.ts": [
     "85f49b66fb1e339d8507b8e6de349fd60d18a7f6ef02dbf52b2736b88a822841",
     "f05cf171669cc750e9a07ae50eab8b38bed962441b56426743c96abb5ee6feef",
-    "6bc0730eda3c784b601270308167bf1bbb160acaf64d75e2ed3a910a1516de3e"
+    "6bc0730eda3c784b601270308167bf1bbb160acaf64d75e2ed3a910a1516de3e",
+    "42054adf6d86ba1d741e88ca155b08d9f8cdbd3d831ecb23a66a2f1c2ddc1c73"
   ],
   "src/server/ai/gateway.ts": [
     "6fbd6b0fe973acf3376cb41bc0b0fe59d9c9504cdcab2b1806434a591596e033",
@@ -260,7 +266,8 @@
   ],
   "src/server/ai/meter.ts": [
     null,
-    "e2070cc5a79a6fb34caf0deb55201200e916dbc60c5c8f5b4bf80488b3096be8"
+    "e2070cc5a79a6fb34caf0deb55201200e916dbc60c5c8f5b4bf80488b3096be8",
+    "7d8a47677df127415e29fc43c632835caef241b0971695a6af8bf29a8b9ac306"
   ],
   "src/server/ai/reports.ts": [
     null,
@@ -316,5 +323,25 @@
   "tests/chat-history.integration.cjs": [
     null,
     "9e133c5b7d8baa993726946c22c244c7a244ada8108ccfe731e3208aeb77cf99"
+  ],
+  "src/lib/workspace-ai.ts": [
+    null,
+    "3e361ef691ace1032c79d1ddbce4da1ac44d59f77371254c87e9d4d226fb5dbb"
+  ],
+  "src/server/ai/workspace.ts": [
+    null,
+    "b84167f44e2aaef505689349273ec87335ba6c0770a2a09750fb2b631a7f433f"
+  ],
+  "src/server/profile-access.ts": [
+    null,
+    "6512e32d1f28065ca4e046d88e3acc56bd5390dc0bced99117718bc4278f9f7f"
+  ],
+  "tests/sprint6.integration.cjs": [
+    null,
+    "a2e112260042ba9a89638992bb48243d4ee3b19c59e8cc60994261667c1416ad"
+  ],
+  "tests/workspace-ai.test.ts": [
+    null,
+    "65dc10e0da0db9d26187bf7c75871e7507361c4cd8154f2dbd311195070ea056"
   ]
 }

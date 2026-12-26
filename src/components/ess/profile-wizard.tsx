@@ -78,8 +78,8 @@ export function ProfileWizard({
 }) {
   const { t, locale, num } = useLocale();
   const router = useRouter();
-  const [step, setStep] = useState(() => Math.min(Math.max(state.step, 1), 4));
-  const [reached, setReached] = useState(() => Math.min(Math.max(state.step, 1), 4));
+  const [step, setStep] = useState(() => token ? Math.min(Math.max(state.step, 1), 4) : 1);
+  const [reached, setReached] = useState(() => token ? Math.min(Math.max(state.step, 1), 4) : 1);
   const [phone, setPhone] = useState(state.phone ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -103,7 +103,7 @@ export function ProfileWizard({
     setError(null);
   }
 
-  const steps = [t("wz.step1"), t("wz.step2"), t("wz.step3"), t("wz.step4")];
+  const steps = [token ? t("wz.step1") : locale==="fa"?"کد ورود":"Access code", t("wz.step2"), t("wz.step3"), t("wz.step4")];
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
@@ -285,7 +285,7 @@ function OtpStep({
 }) {
   const { t, num, locale } = useLocale();
   const [target, setTarget] = useState(phone);
-  const [issued, setIssued] = useState(false);
+  const [issued, setIssued] = useState(!token && isValidPhone(phone));
   const [attempted, setAttempted] = useState(false);
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [countdown, setCountdown] = useState(0);
@@ -296,7 +296,7 @@ function OtpStep({
   // One code per number: the first render sends it, and a phone change sends
   // another because the number it was issued for no longer matches.
   useEffect(() => {
-    if (sentFor.current === phone || !isValidPhone(phone)) return;
+    if (!token || sentFor.current === phone || !isValidPhone(phone)) return;
     sentFor.current = phone;
     send();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -323,6 +323,7 @@ function OtpStep({
     if (!isValidPhone(target)) { setAttempted(true); return; }
     submitted.current = false;
     setAttempted(false);
+    if(!token){setIssued(true);return;}
     setIssued(false);
     setDigits(Array(OTP_LENGTH).fill(""));
     run(async () => {
@@ -353,6 +354,7 @@ function OtpStep({
     if (ch && i < OTP_LENGTH - 1) refs.current[i + 1]?.focus();
   }
 
+  const codeTitle=token?t("wz.otpTitle"):locale==="fa"?"کد ورود به فرم":"Profile access code";
   if (!isValidPhone(phone) && !issued) {
     const invalid = attempted && !isValidPhone(target);
     return <div className="flex flex-col gap-3">
@@ -360,7 +362,7 @@ function OtpStep({
         <WzInput type="tel" dir="ltr" value={target} invalid={invalid} disabled={pending}
           onChange={value => { setTarget(toLatinDigits(value)); setIssued(false); setCountdown(0); }} />
       </WzField>
-      <Button variant="primary" disabled={pending} onClick={send}>{locale === "fa" ? "دریافت کد" : "Request code"}</Button>
+      <Button variant="primary" disabled={pending} onClick={send}>{token ? (locale === "fa" ? "دریافت کد" : "Request code") : locale==="fa"?"ادامه":"Continue"}</Button>
     </div>;
   }
   return (
@@ -372,9 +374,9 @@ function OtpStep({
         <PhoneGlyph />
       </span>
 
-      <h2 className="text-[17px] font-bold">{t("wz.otpTitle")}</h2>
+      <h2 className="text-[17px] font-bold">{codeTitle}</h2>
       <p className="text-[12.5px] text-center" style={{ color: "var(--soul-text-muted)" }}>
-        {t("wz.otpLead")}
+        {token?t("wz.otpLead"):locale==="fa"?"برای ثبت یا ویرایش مشخصات، کد شش‌رقمی را وارد کنید.":"Enter the six-digit code to add or edit your details."}
       </p>
       <p
         className="text-[12.5px] font-semibold px-3.5 py-1.5 rounded-lg"
@@ -397,7 +399,7 @@ function OtpStep({
             autoComplete="one-time-code"
             maxLength={OTP_LENGTH}
             disabled={!issued || pending}
-            aria-label={`${t("wz.otpTitle")} ${i + 1}`}
+            aria-label={`${codeTitle} ${i + 1}`}
             value={d}
             onChange={(e) => setDigit(i, e.target.value)}
             onKeyDown={(e) => {
@@ -423,7 +425,7 @@ function OtpStep({
         ))}
       </div>
 
-      <div className="text-[11.5px]" style={{ color: "var(--soul-text-muted)" }}>
+      {token && <div className="text-[11.5px]" style={{ color: "var(--soul-text-muted)" }}>
         {countdown > 0 ? (
           t("wz.otpResendIn").replace("{n}", num(countdown))
         ) : (
@@ -431,7 +433,7 @@ function OtpStep({
             {t("wz.otpResend")}
           </button>
         )}
-      </div>
+      </div>}
 
       {attempted && code.length < OTP_LENGTH && <p role="alert" className="soul-field-error">
         {locale === "fa" ? "همهٔ رقم‌های کد تأیید را وارد کنید." : "Enter every digit of your code."}
@@ -451,7 +453,7 @@ function OtpStep({
       </Button>
 
       <p className="text-[10.5px] text-center" style={{ color: "var(--soul-text-muted)" }}>
-        {t("wz.otpDemo")}
+        {token?t("wz.otpDemo"):locale==="fa"?"کد ثابت است و پیامک ارسال نمی‌شود.":"This code is fixed. No text message will be sent."}
       </p>
     </div>
   );

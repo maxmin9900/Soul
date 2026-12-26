@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import { Sparkles, Send, History, Plus, Trash2, X, BookOpen } from "lucide-react";
+import {usePathname} from "next/navigation";
+import {workspace} from "@/lib/workspace-ai";
 import { useLocale } from "@/i18n/client";
 import { chatLanguage } from "@/lib/conversation";
 import { can, type Role } from "@/lib/permissions";
@@ -25,6 +27,7 @@ export function Assistant({role,userId}: {role:Role; userId:string}) {
   const restoreHeight=useRef(0);
   const headers={"X-Soul-Assistant":"1","X-Soul-Account":userId};
   const date=(stamp:string)=>new Date(stamp).toLocaleString(locale==="fa"?"fa-IR":"en-US",{dateStyle:"medium",timeStyle:"short"});
+  const area=workspace(usePathname(),role);
   const title = pick("دستیار Soul","Soul assistant");
   const suggestions = [
     ...(role==="CEO"||role==="HR_MANAGER"||role==="DEPARTMENT_MANAGER"?[
@@ -72,14 +75,14 @@ export function Assistant({role,userId}: {role:Role; userId:string}) {
     finally{setLoading(false);}
   }
 
-  async function send(question:string) {
+  async function send(question:string,context?:string) {
     if(loading || pending || !question.trim()) return;
-    const lang = chatLanguage(question,locale);
+    const lang = context?locale:chatLanguage(question,locale);
     const message = (fa:string,en:string)=>lang==="en" ? en : fa;
     setError(""); setPending(question); setText("");
     try {
       const response = await fetch("/api/assistant"+(chat?"?chat="+chat:""),{method:"POST",headers:{...headers,"Content-Type":"application/json"},
-        body:JSON.stringify({question,locale:lang})});
+        body:JSON.stringify({question,locale:lang,area:context})});
       if(!response.ok) {
         setError(response.status===422 ? message("اطلاعات شخصی، شماره‌ها و کلیدها را حذف کنید.","Remove private numbers, email and keys.") :
           response.status===429 ? message("یک دقیقه دیگر تلاش کنید.","Try again in a minute.") :
@@ -110,6 +113,13 @@ export function Assistant({role,userId}: {role:Role; userId:string}) {
           <button type="button" disabled={loading||!!pending} className="flex items-center gap-1 py-1" onClick={()=>listing?setListing(false):load()}><History size={16}/>{listing?pick("بازگشت","Back"):pick("تاریخچه","History")}</button>
           {chat&&!listing&&<button type="button" className="ms-auto p-1" disabled={loading||!!pending} aria-label={pick("حذف گفتگو","Delete chat")} onClick={()=>load(chat,false,true)}><Trash2 size={17}/></button>}
         </div>
+        {!listing&&area&&<button type="button" disabled={loading||!!pending||!!text.trim()}
+          className="mx-3 my-2 p-2 flex items-center gap-2 text-start rounded-xl border border-[var(--soul-border)] bg-[var(--soul-surface)] hover:bg-[var(--soul-surface-hover)] disabled:opacity-50"
+          onClick={()=>send(pick(area[1],area[2]),area[0])}>
+          <Sparkles size={17} aria-hidden className="shrink-0"/>
+          <span><strong className="block text-xs">{pick(area[1],area[2])}</strong>
+          <span className="text-xs text-fg-2">{pick("وضعیت فعلی و پیشنهاد دستیار","Live status and suggested next steps")}</span></span>
+        </button>}
         {loading&&<p role="status" className="px-4">{pick("در حال دریافت…","Loading…")}</p>}
         <div ref={history} role="log" className="flex-1 overflow-y-auto min-h-0 p-4 space-y-4 leading-7 break-words">
           {listing?<section>
@@ -137,7 +147,7 @@ export function Assistant({role,userId}: {role:Role; userId:string}) {
             <p dir="auto" className="ms-auto w-fit max-w-[90%] bg-primary text-white rounded-xl py-1.5 px-3">{turn.question}</p>
             <div className="rounded-xl p-3 bg-[var(--soul-surface)]">
               <p lang={turn.language} dir="auto" className="whitespace-pre-line">{turn.answer}</p>
-              <small className="text-fg-2 block my-1">{turn.mode==="model-live"?pick("Soul AI و داده زنده سامانه","Soul AI + live data"):turn.mode==="model-excerpt"?pick("بخش منتخب سند","Selected excerpt"):turn.mode.startsWith("model")?"Soul AI":pick("پاسخ محلی · مدل در دسترس نبود یا پاسخ معتبر نداد","Local fallback · model unavailable or invalid response")}</small>
+              <small className="text-fg-2 block my-1">{turn.mode==="workspace-local"?pick("دادهٔ زنده و پیشنهاد محلی","Live data and local suggestion"):turn.mode==="model-live"?pick("Soul AI و داده زنده سامانه","Soul AI + live data"):turn.mode==="model-excerpt"?pick("بخش منتخب سند","Selected excerpt"):turn.mode.startsWith("model")?"Soul AI":pick("پاسخ محلی · مدل در دسترس نبود یا پاسخ معتبر نداد","Local fallback · model unavailable or invalid response")}</small>
               {turn.sources.map((s,j)=><a key={j} dir="auto" className="flex items-center gap-1 text-xs underline underline-offset-4 py-1.5" href={s.href}>
                 <BookOpen size={14} className="shrink-0"/>{s.title}</a>)}
             </div>

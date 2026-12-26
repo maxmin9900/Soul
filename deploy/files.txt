@@ -67,3 +67,8 @@ src/components/ui/kit.tsx
 src/lib/utils.ts
 src/server/queries/talent.ts
 tests/chat-history.integration.cjs
+src/lib/workspace-ai.ts
+src/server/ai/workspace.ts
+src/server/profile-access.ts
+tests/sprint6.integration.cjs
+tests/workspace-ai.test.ts

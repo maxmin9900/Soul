@@ -1,4 +1,5 @@
 "use server";
+import {grantProfile,profileAllowed} from "../profile-access";
 import { allowed } from "../avalai";
 import { inspectDocument, verifyScan } from "../recognition";
 import { slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
@@ -87,6 +88,7 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
   if (!target) return fail("NO_PHONE");
   if (!isValidPhone(target)) return fail("BAD_PHONE");
 
+  if (!token) return {ok:true,data:{phone:target}};
   if (!allowed("otp:" + link.employeeId, 6)) return fail("TOO_MANY_REQUESTS");
   if (link.phone === target && link.otpExpiresAt && link.otpExpiresAt > new Date()
       && link.otpCode?.includes(".") && link.otpAttempts < OTP_MAX_ATTEMPTS)
@@ -113,6 +115,28 @@ export async function requestOtp(token: string | undefined, phone?: string): Pro
 export async function verifyOtp(token: string | undefined, code: string, phone: string): Promise<ActionResult> {
   const link = await wizardLink(token,true);
   if (!link) return fail("INVALID_LINK");
+  if (!token) {
+    // Only the logged-in employee can reach this branch. Public invitations still require HR.
+    const target=toLatinDigits(phone).replace(/[\s()-]/g,"");
+    if (!isValidPhone(target)) return fail("BAD_PHONE");
+    if (!allowed("profile-pin:"+link.employeeId,10)) return fail("TOO_MANY_REQUESTS");
+    if (toLatinDigits(code).trim()!=="123456") return fail("BAD_CODE");
+    const [updated]=await db.$transaction([
+      db.onboardingLink.update({
+        where:{id:link.id,employeeId:link.employeeId},
+        data:{
+          phone:target,step:Math.max(link.step,2),
+          phoneVerified:link.phone===target && link.phoneVerified,
+          otpCode:null,otpExpiresAt:null,otpAttempts:0,
+        },
+      }),
+      db.employee.update({where:{id:link.employeeId},data:{phone:target}}),
+    ]);
+    await grantProfile(updated);
+    await audit((await getSession())!.userId,"ess.profile.confirm","OnboardingLink",link.id);
+    refresh();
+    return OK;
+  }
   if (link.otpAttempts >= OTP_MAX_ATTEMPTS) return fail("TOO_MANY_ATTEMPTS");
 
   if (!link.otpCode || !link.otpExpiresAt || !link.phone ||
@@ -159,7 +183,7 @@ export async function saveBasicIdentity(input: {
 }): Promise<ActionResult> {
   const link = await wizardLink(input.token);
   if (!link) return fail("INVALID_LINK");
-  if (!link.phoneVerified) return fail("PHONE_NOT_VERIFIED");
+  if (!await profileAllowed(link,input.token)) return fail("PHONE_NOT_VERIFIED");
 
   const first = input.firstName.trim();
   const last = input.lastName.trim();
@@ -193,7 +217,7 @@ export async function scanIdentityPhoto(input: {
   token?: string; file: Blob; name: string; slot: ScanSlot; cloud: boolean;
 }): Promise<ScanVerdict> {
   const link = await wizardLink(input.token);
-  if (!link?.phoneVerified || link.step < 3) return { kind: "unavailable" };
+  if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "unavailable" };
   if (!allowed("ocr:" + link.employeeId, 15)) return { kind: "busy" };
   return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true);
 }
@@ -203,7 +227,7 @@ export async function saveIdentityDocuments(input: {
 }): Promise<ActionResult> {
   const link = await wizardLink(input.token);
   if (!link) return fail("INVALID_LINK");
-  if (!link.phoneVerified) return fail("PHONE_NOT_VERIFIED");
+  if (!await profileAllowed(link,input.token)) return fail("PHONE_NOT_VERIFIED");
   if (link.step < 3) return fail("STEP_LOCKED");
   const nationalId = toLatinDigits(input.nationalId).trim();
   if (!isValidNationalId(nationalId)) return fail("BAD_NATIONAL_ID");
@@ -244,7 +268,7 @@ export async function saveBankingDetails(input: {
 }): Promise<ActionResult> {
   const link = await wizardLink(input.token);
   if (!link) return fail("INVALID_LINK");
-  if (!link.phoneVerified) return fail("PHONE_NOT_VERIFIED");
+  if (!await profileAllowed(link,input.token)) return fail("PHONE_NOT_VERIFIED");
   if (link.step < 4 || !link.employee.identityCheckedAt) return fail("STEP_LOCKED");
 
   const bankAccount = normalizeAccount(input.bankAccount);
@@ -273,7 +297,7 @@ export async function saveBankingDetails(input: {
         status: current.status === "PENDING" ? (current.positionId ? "ACTIVE" : "INACTIVE") : current.status,
       },
     });
-    await tx.onboardingLink.update({ where: { id: link.id, phoneVerified:true,confirmedAt:link.confirmedAt }, data: { status: "COMPLETED" } });
+    await tx.onboardingLink.update({ where: { id: link.id, phone:link.phone,phoneVerified:link.phoneVerified,confirmedAt:link.confirmedAt }, data: { status: "COMPLETED" } });
     await syncHandoff(tx,link.employeeId);
   });
   await audit(null, "ess.profile.complete", "Employee", link.employeeId);

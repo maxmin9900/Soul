@@ -1,7 +1,7 @@
 import {db} from "../db";
 import {defaults,usage} from "@/lib/ai-core";
 
-export type Feature="guide"|"coaching"|"growth"|"vision"|"jd"|"resume"|"report"|"documents";
+export type Feature=`workspace:${import("@/lib/workspace-ai").Area}`|"guide"|"coaching"|"growth"|"vision"|"jd"|"resume"|"report"|"documents";
 export const dayStart=()=>new Date(new Date().toISOString().slice(0,10)+"T00:00:00.000Z");
 export const defaultModel=()=>process.env.AVALAI_MODEL||"gpt-6-luna";
 export async function localRun(feature:Feature,actorId:string|null){
