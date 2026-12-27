@@ -612,11 +612,12 @@ function DocumentsStep({
   const [scan, setScan] = useState<Record<string, ScanVerdict | "running" | undefined>>({});
 
   const [referred,setReferred]=useState(false);
+  const idEdited=useRef(false);
   function record(key:string,v:ScanVerdict|"running"|undefined){
+    if(key==="front" && v==="running" && !idEdited.current)setNationalId("");
     setScan(x=>({...x,[key]:v}));
     if(v && v!=="running" && "receipt" in v && v.fields){
-      const {nationalId:id,birthDate:date}=v.fields;
-      if(id) setNationalId(old=>old||id);
+      const {birthDate:date}=v.fields;
       if(date) setBirthDate(old=>old||date);
     }
   }
@@ -626,7 +627,8 @@ function DocumentsStep({
   };
 
   const detected=scan.front && scan.front!=="running" && "receipt" in scan.front ? scan.front.fields?.nationalId : undefined;
-  const differs=detected && nationalId && detected!==nationalId;
+  const differs=Boolean(detected && nationalId.length===10 && detected!==nationalId);
+  const awaitingId=Boolean(detected && detected!==nationalId);
   const scanning = Object.values(scan).some(v => v === "running");
   const receipt = (key: string) => {
     const item = scan[key];
@@ -647,7 +649,7 @@ function DocumentsStep({
         <input type="checkbox" className="mt-1" checked={cloud} disabled={scanning} onChange={e => setCloud(e.target.checked)} />
         {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری جهت تشخیص نوع و خواندن نام، نام خانوادگی، تاریخ تولد و کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service to check the document type and read the full name, birth date and national ID. By default, processing stays on the organization’s server."}
       </label>
-      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">OCR 09</small></h2>
+      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">OCR 10</small></h2>
 
       <div>
         <p className="text-[11px] mb-2" style={{ color: "var(--soul-text-muted)" }}>
@@ -656,6 +658,7 @@ function DocumentsStep({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <UploadBox token={token} cloud={cloud}
             label={t("wz.cardFront")}
+            awaitingId={awaitingId} differs={differs}
             fileName={front}
             onPick={setFront}
             onReject={(p) => setRejected((r) => ({ ...r, front: p }))}
@@ -703,16 +706,16 @@ function DocumentsStep({
               {locale==="fa"?"درخواست بررسی حضوری از منابع انسانی (بدون ارسال عکس)":"Request in-person HR review (no images sent)"}
             </button>}
         </div>}
-      {differs && <button type="button" className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setNationalId(detected!)}>
-        {locale==="fa"?"پس از تطبیق با کارت، از شماره خوانده‌شده استفاده کن":"Use scanned number after comparing with the card"} · <bdi>{detected}</bdi>
-      </button>}
+      {awaitingId && <p className="text-xs leading-6" role="status">
+        {locale==="fa"?"کد ملی ده‌رقمی را از روی اصل کارت وارد کنید. صفرهای اول را هم بنویسید.":"Enter all ten digits from the original card, including leading zeros."}
+      </p>}
       <WzField label={t("wz.nationalId")} required error={touched || differs ? problems.nationalId : null}>
         <WzInput
           value={nationalId}
-          onChange={(v) => setNationalId(toLatinDigits(v).replace(/\D/g, "").slice(0, 10))}
+          onChange={(v) => {idEdited.current=true;setNationalId(toLatinDigits(v).replace(/\D/g, "").slice(0, 10));}}
           dir="ltr"
           inputMode="numeric"
-          placeholder="0000000000"
+          placeholder={locale==="fa"?"۱۰ رقم":"10 digits"}
           invalid={Boolean(differs || (touched && problems.nationalId))}
         />
       </WzField>
@@ -748,7 +751,7 @@ function DocumentsStep({
 
 function UploadBox({
   label,
-  fileName,
+  fileName, awaitingId=false, differs=false,
   onPick,
   onReject,
   onScan,
@@ -759,7 +762,7 @@ function UploadBox({
   error,
 }: {
   label: string;
-  fileName: string;
+  fileName: string; awaitingId?:boolean; differs?:boolean;
   onPick: (name: string) => void;
   onReject: (problem: DocumentProblem | null) => void;
   onScan: (verdict: ScanVerdict | "running" | undefined) => void;
@@ -777,7 +780,7 @@ function UploadBox({
   const sideways=rotation%180!==0;
   const original=useRef<File|null>(null);
   useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview)},[preview]);
-  const filled = Boolean(fileName);
+  const filled = Boolean(fileName) && !awaitingId;
   const revision = useRef(0);
   async function check(file:File,angle:number){
     const current=++revision.current;
@@ -815,7 +818,7 @@ function UploadBox({
     <label
       className="flex flex-col items-center gap-2 px-4 py-5 rounded-xl cursor-pointer text-center"
       style={{
-        border: `1.5px dashed ${filled ? "var(--soul-filled)" : (invalid || (scan && scan !== "running")) ? "#f87171" : "var(--soul-border)"}`,
+        border: `1.5px dashed ${awaitingId && !differs ? "var(--soul-border)" : filled ? "var(--soul-filled)" : (invalid || (scan && scan !== "running")) ? "#f87171" : "var(--soul-border)"}`,
         background: filled ? "rgba(16,185,129,0.06)" : "var(--soul-surface)",
       }}
     >
@@ -854,9 +857,12 @@ function UploadBox({
         </span>
       ) : null}
       {preview && <img src={preview} alt={label} className="size-24 max-w-full rounded-lg object-contain" style={{transform:"rotate("+rotation+"deg)"}} />}
-      {scan ? <ScanNote verdict={scan} /> : null}
+      {awaitingId ? <span role="status" className="text-xs leading-6" style={{color:differs?"#dc2626":"var(--soul-text-muted)"}}>
+        {differs?(locale==="fa"?"شماره مطابقت ندارد. نوار را تنظیم و تصویر را دوباره بررسی کنید.":"ID mismatch. Adjust the row and retry."):
+          (locale==="fa"?"در انتظار تطبیق با کد ملی واردشده":"Waiting for the ID entered below")}
+      </span> : scan ? <ScanNote verdict={scan} /> : null}
     </label>
-    {preview && scan && scan!=="running" && scan.kind==="missingId" && !cloud &&
+    {preview && scan && scan!=="running" && (scan.kind==="missingId" || differs) && !cloud &&
       <div className="mt-2 space-y-2 text-xs leading-5">
         <label>
           {locale==="fa"?"نوار را روی ردیف کد ملی قرار بده و «بررسی مجدد محلی» را بزن.":"Align the band with the ID number and retry locally."}
@@ -916,7 +922,7 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
     return (
       <span className="text-[10px] leading-5" style={{ color: "var(--soul-filled)" }}>
         ✓ {t("wz.scan.readable")}
-        {verdict.fields && <span className="block break-words">{[verdict.fields.firstName,verdict.fields.lastName,verdict.fields.birthDate,verdict.fields.nationalId].filter(Boolean).join(" · ")}</span>}
+        {verdict.fields && <span className="block break-words">{[verdict.fields.firstName,verdict.fields.lastName,verdict.fields.birthDate].filter(Boolean).join(" · ")}</span>}
       </span>
     );
   }

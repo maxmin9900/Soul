@@ -1,6 +1,7 @@
 import "server-only";
+import {smartCardBack} from "@/lib/card-layout";
 import {digitLine} from "@/lib/digit-line";
-import { documentPhoto, cardRegion, ocrImage } from "../../scripts/document-image.mjs";
+import { documentPhoto, layoutPixels, cardRegion, ocrImage } from "../../scripts/document-image.mjs";
 import { execFile } from "node:child_process";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -9,7 +10,7 @@ import { readIdToken, normalizedName, resolveEvidence, localEvidence, visionEvid
 import { isValidNationalId, MAX_DOCUMENT_BYTES, MIN_DOCUMENT_BYTES, MIN_DOCUMENT_EDGE, toLatinDigits } from "@/lib/validation";
 
 const secret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
-const sign = (message: string) => createHmac("sha256", secret).update("identity/v1:" + message).digest();
+const sign = (message: string) => createHmac("sha256", secret).update("identity/v2:" + message).digest();
 type Evidence = { link: string; slot: ScanSlot; name: string; hash: string; nationalId?: string; fields?:IdentityFields; expires: number };
 
 export function verifyScan(receipt: string, link: string, slot: ScanSlot) {
@@ -51,7 +52,19 @@ async function localScan(photo:Buffer,slot:ScanSlot,row:number){
   const normal=await ocrImage(photo);
   const portrait=normal.readUInt32BE(20)>normal.readUInt32BE(16);
   const order=portrait && slot!=="birthCertificate"?[270,90,0,180]:[0,180,270,90];
-  const numberReads=new Map<number,string[]>();
+  const w=normal.readUInt32BE(16),h=normal.readUInt32BE(20);
+  if(slot==="cardBack" && Math.max(w,h)/Math.min(w,h)>=1.31 && Math.max(w,h)/Math.min(w,h)<=1.92){
+    for(const angle of portrait?[270,90]:[0,180]){
+      const pixels=await layoutPixels(photo,angle);
+      if(pixels && smartCardBack(pixels)){
+        const text=await readLocal(await ocrImage(photo,1,angle),1);
+        const contrary=localEvidence(text).kind;
+        if(!contrary && !/فاکتور|پرداخت|بانک|گواهینامه|شناسنامه|نام خانوادگی/.test(text))
+          return {kind:"cardBack" as const,fields:{} as IdentityFields,angle};
+        if(contrary)return {kind:contrary,fields:{} as IdentityFields,angle};
+      }
+    }
+  }
   const titles=new Map<number,string>();
   const attempts=new Map<number,ReturnType<typeof localEvidence>[]>();
   for(const angle of order) attempts.set(angle,[]);
@@ -71,9 +84,6 @@ async function localScan(photo:Buffer,slot:ScanSlot,row:number){
         }
         item=localEvidence(titles.get(angle)+"\n"+text);
       }
-      if(item.fields.nationalId && !item.kind){
-        numberReads.set(angle,[...(numberReads.get(angle)??[]),item.fields.nationalId]);
-      }
     }
     if(item.kind) attempts.get(angle)!.push(item);
   };
@@ -90,25 +100,25 @@ async function localScan(photo:Buffer,slot:ScanSlot,row:number){
         }
       }
       if(slot==="cardFront" && items.every(i=>i.kind==="cardFront")){
-        const add=(nationalId:string)=>items.push({kind:"cardFront",fields:{nationalId}});
-        for(const id of numberReads.get(angle)??[]) add(id);
         const upright=await ocrImage(photo,3,angle);
-        // Look near the expected row before showing the manual alignment control.
-        const nearby=row===26?[26,22,30,18,34,38]:[row];
-        const candidates=new Set<string>();
+        const nearby=row===26?[26,24,28,22,30,18,34,38]:[row];
+        const reads=new Set<string>();
         for(const y of nearby){
           if(Date.now()>deadline)break;
           const id=digitLine(await cardRegion(upright,y,"raw"));
-          if(id)candidates.add(id);
+          if(id)reads.add(id);
         }
-        for(const id of candidates)add(id);
-        if(!items.some(i=>i.fields.nationalId) && Date.now()<deadline){
+        // An isolated line is required. A valid number elsewhere cannot
+        // stand in for the printed national ID. Conflicting reads fail closed.
+        if(Date.now()<deadline){
           const id=readIdToken(await readLocal(await cardRegion(upright,row),5));
-          if(id)add(id);
+          if(id)reads.add(id);
         }
-        if(new Set(items.map(i=>i.fields.nationalId).filter(Boolean)).size>1 && candidates.size){
+        const full=items.map(i=>i.fields.nationalId).filter(Boolean);
+        if(reads.size!==1 || full.some(id=>id && !reads.has(id))){
           return {kind:"cardFront" as const,fields:{} as IdentityFields,angle};
         }
+        for(const item of items)item.fields.nationalId=[...reads][0];
       }
       return {...resolveEvidence(items),angle};
     }

@@ -66,3 +66,9 @@ export async function cardRegion(png, row=26, mode="digits"){
   if(!data)throw Error("IMAGE_UNAVAILABLE");
   return data;
 }
+
+// Bounded sample for layout measurements. No barcode contents are decoded.
+export async function layoutPixels(photo, rotation=0){
+  if(![0,90,180,270].includes(rotation))throw Error("Invalid rotation");
+  return magick(photo,[...limits,"JPEG:-","-rotate",String(rotation),"-resize","640x400!","-depth","8","rgb:-"]);
+}

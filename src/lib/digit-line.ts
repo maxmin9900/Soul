@@ -16,7 +16,7 @@ function digit(p:Uint8Array,b:Box,lineHeight:number){
   f[145]=Math.min(1,b.h/(lineHeight*1.35));
   const scores=model.weights.map((w,i)=>w.reduce((s,v,j)=>s+v*f[j],model.bias[i]));
   const best=Math.max(...scores);
-  if(scores.reduce((sum,s)=>sum+Math.exp(s-best),0)>1.8)return "?";
+  if(scores.reduce((sum,s)=>sum+Math.exp(s-best),0)>1.35)return "?";
   return String(scores.indexOf(best));
 }
 
@@ -39,7 +39,21 @@ export function digitLine(gray:Uint8Array){
     const columns=new Uint16Array(900);
     for(let i=0;i<gray.length;i++)if(gray[i]<dark+(light-dark)*ratio){
       mask[i]=1;
-      columns[i%900]++;
+    }
+    // Discard isolated specks and strokes from neighbouring lines.
+    const density=new Uint16Array(h);
+    for(let i=0;i<mask.length;i++)if(mask[i])density[Math.floor(i/900)]++;
+    let peak=0;
+    for(let y=0;y<h;y++)if(density[y]>density[peak])peak=y;
+    let start=peak,end=peak;
+    while(start>0 && density[start-1]>=4)start--;
+    while(end<h-1 && density[end+1]>=4)end++;
+    if(end-start<12 || start<=0 || end>=h-1)continue;
+    mask.fill(0,0,start*900);
+    mask.fill(0,(end+1)*900);
+    for(let i=start*900;i<(end+1)*900;i++){
+      if(mask[i] && (mask[i-1]||mask[i+1]) && (mask[i-900]||mask[i+900]))columns[i%900]++;
+      else mask[i]=0;
     }
     const boxes:Box[]=[];
     for(let x=0;x<900;){
@@ -64,8 +78,8 @@ export function digitLine(gray:Uint8Array){
       if(height<step*.6||height>step*2.6||row.some((b,j)=>
         Math.abs(center(b)-center(row[0])-step*j)>step*.48||b.w>step*1.3))continue;
       const value=row.map(b=>digit(mask,b,height)).join("");
-      if(isValidNationalId(value))seen.set(value,(seen.get(value)??0)+1);
+      if(!value.includes("?"))seen.set(value,(seen.get(value)??0)+1);
     }
   }
-  if(seen.size===1)for(const [id,count] of seen)if(count>=2)return id;
+  if(seen.size===1)for(const [id,count] of seen)if(count>=2 && isValidNationalId(id))return id;
 }

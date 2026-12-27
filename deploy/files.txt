@@ -92,3 +92,5 @@ scripts/check-image.cjs
 scripts/train-digits.py
 src/lib/digit-line.ts
 src/lib/digit-weights.json
+src/lib/card-layout.ts
+tests/card-layout.test.ts
