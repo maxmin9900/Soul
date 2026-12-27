@@ -1,4 +1,5 @@
 "use client";
+import {DateField} from "@/components/ui/date-field";
 
 import { UserRound as ProfileIcon } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -551,7 +552,7 @@ function BasicStep({
         <WzInput value={email} onChange={setEmail} dir="ltr" placeholder="name@example.com" invalid={Boolean(touched && problems.email)} />
       </WzField>
       <WzField label={t("wz.phone")} required error={touched ? problems.phone : null}>
-        <WzInput value={nextPhone} onChange={setNextPhone} dir="ltr" invalid={Boolean(touched && problems.phone)} />
+        <WzInput type="tel" value={nextPhone} onChange={v=>setNextPhone(toLatinDigits(v))} dir="ltr" invalid={Boolean(touched && problems.phone)} />
       </WzField>
 
       {changed ? (
@@ -612,23 +613,14 @@ function DocumentsStep({
   const [scan, setScan] = useState<Record<string, ScanVerdict | "running" | undefined>>({});
 
   const [referred,setReferred]=useState(false);
-  const idEdited=useRef(false);
   function record(key:string,v:ScanVerdict|"running"|undefined){
-    if(key==="front" && v==="running" && !idEdited.current)setNationalId("");
     setScan(x=>({...x,[key]:v}));
-    if(v && v!=="running" && "receipt" in v && v.fields){
-      const {birthDate:date}=v.fields;
-      if(date) setBirthDate(old=>old||date);
-    }
   }
   const docMessage = (key: string) => {
     const problem = rejected[key];
     return problem ? t(`wz.doc.${problem}` as TKey) : null;
   };
 
-  const detected=scan.front && scan.front!=="running" && "receipt" in scan.front ? scan.front.fields?.nationalId : undefined;
-  const differs=Boolean(detected && nationalId.length===10 && detected!==nationalId);
-  const awaitingId=Boolean(detected && detected!==nationalId);
   const scanning = Object.values(scan).some(v => v === "running");
   const receipt = (key: string) => {
     const item = scan[key];
@@ -638,7 +630,7 @@ function DocumentsStep({
     front: docMessage("front") ?? (front ? null : t("wz.required")),
     back: docMessage("back") ?? (back ? null : t("wz.required")),
     cert: docMessage("cert") ?? (cert ? null : t("wz.required")),
-    nationalId: differs ? ERRORS.ID_MISMATCH[locale] : isValidNationalId(nationalId) ? null : t("wz.badNationalId"),
+    nationalId: isValidNationalId(nationalId) ? null : t("wz.badNationalId"),
     birthDate: isValidBirthDate(birthDate) ? null : t("wz.badBirthDate"),
   };
   const valid = Object.values(problems).every((x) => x === null);
@@ -647,9 +639,9 @@ function DocumentsStep({
     <div className="flex flex-col gap-3.5">
       <label className="flex items-start gap-2 text-xs leading-6 p-3 rounded-xl bg-slate-400/10">
         <input type="checkbox" className="mt-1" checked={cloud} disabled={scanning} onChange={e => setCloud(e.target.checked)} />
-        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری جهت تشخیص نوع و خواندن نام، نام خانوادگی، تاریخ تولد و کد ملی موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service to check the document type and read the full name, birth date and national ID. By default, processing stays on the organization’s server."}
+        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری فقط برای تشخیص نوع مدرک موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service only to classify the document type. By default, processing stays on the organization’s server."}
       </label>
-      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">OCR 10</small></h2>
+      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">{locale==="fa"?"OCR ۱۱":"OCR 11"}</small></h2>
 
       <div>
         <p className="text-[11px] mb-2" style={{ color: "var(--soul-text-muted)" }}>
@@ -658,7 +650,6 @@ function DocumentsStep({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <UploadBox token={token} cloud={cloud}
             label={t("wz.cardFront")}
-            awaitingId={awaitingId} differs={differs}
             fileName={front}
             onPick={setFront}
             onReject={(p) => setRejected((r) => ({ ...r, front: p }))}
@@ -706,21 +697,18 @@ function DocumentsStep({
               {locale==="fa"?"درخواست بررسی حضوری از منابع انسانی (بدون ارسال عکس)":"Request in-person HR review (no images sent)"}
             </button>}
         </div>}
-      {awaitingId && <p className="text-xs leading-6" role="status">
-        {locale==="fa"?"کد ملی ده‌رقمی را از روی اصل کارت وارد کنید. صفرهای اول را هم بنویسید.":"Enter all ten digits from the original card, including leading zeros."}
-      </p>}
-      <WzField label={t("wz.nationalId")} required error={touched || differs ? problems.nationalId : null}>
+      <WzField label={t("wz.nationalId")} required error={touched ? problems.nationalId : null}>
         <WzInput
-          value={nationalId}
-          onChange={(v) => {idEdited.current=true;setNationalId(toLatinDigits(v).replace(/\D/g, "").slice(0, 10));}}
+          value={locale==="fa"?nationalId.replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[+d]):nationalId}
+          onChange={(v) => {setNationalId(toLatinDigits(v).replace(/\D/g, "").slice(0, 10));}}
           dir="ltr"
           inputMode="numeric"
           placeholder={locale==="fa"?"۱۰ رقم":"10 digits"}
-          invalid={Boolean(differs || (touched && problems.nationalId))}
+          invalid={Boolean(touched && problems.nationalId)}
         />
       </WzField>
       <WzField label={t("wz.birthDate")} required error={touched ? problems.birthDate : null}>
-        <WzInput value={birthDate} onChange={setBirthDate} type="date" invalid={Boolean(touched && problems.birthDate)} />
+        <DateField type="date" className="soul-input" value={birthDate} onChange={e=>setBirthDate(e.target.value)} aria-invalid={Boolean(touched && problems.birthDate)} aria-label={t("wz.birthDate")} />
       </WzField>
 
       <Button
@@ -751,7 +739,7 @@ function DocumentsStep({
 
 function UploadBox({
   label,
-  fileName, awaitingId=false, differs=false,
+  fileName,
   onPick,
   onReject,
   onScan,
@@ -762,7 +750,7 @@ function UploadBox({
   error,
 }: {
   label: string;
-  fileName: string; awaitingId?:boolean; differs?:boolean;
+  fileName: string;
   onPick: (name: string) => void;
   onReject: (problem: DocumentProblem | null) => void;
   onScan: (verdict: ScanVerdict | "running" | undefined) => void;
@@ -775,12 +763,9 @@ function UploadBox({
   const { t,locale } = useLocale();
   const [preview,setPreview]=useState("");
   const [rotation,setRotation]=useState(0);
-  const [row,setRow]=useState(26);
-  const [aspect,setAspect]=useState(1.6);
-  const sideways=rotation%180!==0;
   const original=useRef<File|null>(null);
   useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview)},[preview]);
-  const filled = Boolean(fileName) && !awaitingId;
+  const filled = Boolean(fileName);
   const revision = useRef(0);
   async function check(file:File,angle:number){
     const current=++revision.current;
@@ -791,7 +776,6 @@ function UploadBox({
     try {
       const fresh=original.current!==file;
       if(fresh){
-        setRow(26);
         original.current=null;
         setPreview("");
         const problem=await checkDocumentImage(file);
@@ -801,9 +785,8 @@ function UploadBox({
         if(["image/jpeg","image/webp","image/png"].includes(file.type.toLowerCase()))
           setPreview(URL.createObjectURL(file));
       }
-      const result=await scanIdentityPhoto({file,slot,token,cloud,rotation:angle,row:fresh?26:row});
+      const result=await scanIdentityPhoto({file,slot,token,cloud,rotation:angle});
       if(current!==revision.current) return;
-      if(result.kind==="missingId") setRotation(result.rotation??angle);
       if("receipt" in result){
         onPick(file.name);
         setRotation(result.rotation??angle);
@@ -818,7 +801,7 @@ function UploadBox({
     <label
       className="flex flex-col items-center gap-2 px-4 py-5 rounded-xl cursor-pointer text-center"
       style={{
-        border: `1.5px dashed ${awaitingId && !differs ? "var(--soul-border)" : filled ? "var(--soul-filled)" : (invalid || (scan && scan !== "running")) ? "#f87171" : "var(--soul-border)"}`,
+        border: `1.5px dashed ${filled ? "var(--soul-filled)" : (invalid || (scan && scan !== "running")) ? "#f87171" : "var(--soul-border)"}`,
         background: filled ? "rgba(16,185,129,0.06)" : "var(--soul-surface)",
       }}
     >
@@ -857,23 +840,8 @@ function UploadBox({
         </span>
       ) : null}
       {preview && <img src={preview} alt={label} className="size-24 max-w-full rounded-lg object-contain" style={{transform:"rotate("+rotation+"deg)"}} />}
-      {awaitingId ? <span role="status" className="text-xs leading-6" style={{color:differs?"#dc2626":"var(--soul-text-muted)"}}>
-        {differs?(locale==="fa"?"شماره مطابقت ندارد. نوار را تنظیم و تصویر را دوباره بررسی کنید.":"ID mismatch. Adjust the row and retry."):
-          (locale==="fa"?"در انتظار تطبیق با کد ملی واردشده":"Waiting for the ID entered below")}
-      </span> : scan ? <ScanNote verdict={scan} /> : null}
+      {scan ? <ScanNote verdict={scan} /> : null}
     </label>
-    {preview && scan && scan!=="running" && (scan.kind==="missingId" || differs) && !cloud &&
-      <div className="mt-2 space-y-2 text-xs leading-5">
-        <label>
-          {locale==="fa"?"نوار را روی ردیف کد ملی قرار بده و «بررسی مجدد محلی» را بزن.":"Align the band with the ID number and retry locally."}
-          <span dir="ltr" className="relative block overflow-hidden rounded-lg" style={{aspectRatio:sideways?1/aspect:aspect}}>
-            <img alt="" src={preview} onLoad={e=>setAspect(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)}
-              style={{position:"absolute",top:"50%",left:"50%",width:sideways?aspect*100+"%":"100%",maxWidth:"none",transform:"translate(-50%,-50%) rotate("+rotation+"deg)"}} />
-            <span className="absolute border-2 border-blue-600 bg-blue-400/10" style={{left:"36%",width:"44%",top:(row-6)+"%",height:"12%"}} />
-          </span>
-          <input dir="ltr" type="range" className="w-full" min={10} max={50} value={row} onChange={e=>setRow(Number(e.target.value))} />
-        </label>
-      </div>}
     {original.current && !filled && scan && scan!=="running" &&
       <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
         {preview && <button type="button" className="rounded-lg border px-3 py-2"
@@ -905,9 +873,8 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
     }[verdict.kind];
     return <span role="alert" className="soul-field-error">{msg[locale==="fa"?0:1]}</span>;
   }
-  if (verdict.kind === "unavailable" || verdict.kind === "missingId" || verdict.kind === "busy") {
-    const msg = verdict.kind === "missingId" ? ["روی کارت شناسایی شد، اما خواندن هر ۱۰ رقم کد ملی تأیید نشد.", "Card front detected. Could not verify all ten digits."]
-      : verdict.kind === "busy" ? ["کمی بعد دوباره تلاش کنید.", "Please retry in a minute."]
+  if (verdict.kind === "unavailable" || verdict.kind === "busy") {
+    const msg = verdict.kind === "busy" ? ["کمی بعد دوباره تلاش کنید.", "Please retry in a minute."]
       : ["تشخیص مدرک در دسترس نیست. تصویر پذیرفته نشد.", "Verification unavailable. The image was not accepted."];
     return <span className="soul-field-error" role="alert">{msg[locale === "fa" ? 0 : 1]}</span>;
   }
@@ -922,7 +889,6 @@ function ScanNote({ verdict }: { verdict: ScanVerdict | "running" }) {
     return (
       <span className="text-[10px] leading-5" style={{ color: "var(--soul-filled)" }}>
         ✓ {t("wz.scan.readable")}
-        {verdict.fields && <span className="block break-words">{[verdict.fields.firstName,verdict.fields.lastName,verdict.fields.birthDate].filter(Boolean).join(" · ")}</span>}
       </span>
     );
   }
@@ -1107,10 +1073,13 @@ function WzInput({
   onChange: (v: string) => void;
   invalid?: boolean;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  const {num}=useLocale();
+  const local=rest.type==="tel" || rest.inputMode==="numeric" || rest.placeholder?.startsWith("IR");
   return (
     <input
       {...rest}
-      value={value}
+      placeholder={local && rest.placeholder?num(rest.placeholder):rest.placeholder}
+      value={local?num(value):value}
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={invalid || undefined}
       className="w-full px-3.5 py-2.5 rounded-xl text-[13px] outline-none"

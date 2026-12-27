@@ -47,3 +47,26 @@ test("preserve leading zeroes, bidi marks and mixed digit scripts",()=>{
  assert.equal(readIdToken("0012345679 / 1234567891"),undefined);
  assert.equal(readIdToken("10012345679"),undefined);
 });
+
+import {bookletLabels} from "../src/lib/document-scan";
+import {fromJalali,toJalali,jalaliMonthLength,iranianWeekday} from "../src/lib/jalali";
+test("booklet headings and identity labels can come from separate page crops",()=>{
+ assert.ok(bookletLabels("شناسنامه\nنام خانوادگی\nنام مادر"));
+ assert.ok(bookletLabels("ثبت احوال\nتاریخ ولادت\nمحل تولد\nنام مادر"));
+ for(const t of ["شناسنامه","نام مادر نام پدر","نام پدر شناسنامه نام پدر","فاکتور نام پدر نام مادر شناسنامه"])
+  assert.equal(bookletLabels(t),false);
+});
+test("front classification does not require printed digits",()=>{
+ const evidence=localEvidence("کارت هوشمند ملی نام خانوادگی تاریخ تولد");
+ assert.equal(evidence.kind,"cardFront");
+ assert.equal(evidence.fields.nationalId,undefined);
+});
+test("Persian dates preserve ISO dates around leap years and Nowruz",()=>{
+ assert.equal(jalaliMonthLength(1403,12),30);
+ assert.equal(jalaliMonthLength(1404,12),29);
+ assert.equal(iranianWeekday(new Date("2025-03-22")),0);
+ for(const day of ["2025-03-20","2025-03-21","2024-03-20","2006-08-17","1950-01-01"]){
+   const {jy,jm,jd}=toJalali(new Date(day));
+   assert.equal(fromJalali(jy,jm,jd).toISOString().slice(0,10),day);
+ }
+});

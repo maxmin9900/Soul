@@ -1,4 +1,5 @@
 "use client";
+import {DateField} from "@/components/ui/date-field";
 import {useRef,useState} from "react";
 import {ArrowDownToLine,ChartNoAxesCombined,SlidersHorizontal,Sparkles,X,ArrowUpRight,TriangleAlert} from "lucide-react";
 import type {PeopleBoard} from "@/server/people";
@@ -6,6 +7,7 @@ import {shift} from "@/lib/people";
 import type {Table} from "@/lib/people-export";
 
 export default function Dashboard({board:b,fa,account}:{board:PeopleBoard;fa:boolean;account:string}){
+  const showDay=(value:string)=>fa?new Date(value).toLocaleDateString("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}):value;
   const t=(a:string,z:string)=>fa?a:z;
   const fmt=(v:number|null)=>v==null?"—":v.toLocaleString(fa?"fa-IR":"en-US",{maximumFractionDigits:1});
   const label=(v:{name:string;nameEn:string})=>fa?v.name:v.nameEn||v.name;
@@ -27,7 +29,7 @@ export default function Dashboard({board:b,fa,account}:{board:PeopleBoard;fa:boo
   const modal=useRef<HTMLDialogElement>(null);
   const selected=b.metrics.filter(m=>chosen.includes(m.key));
   const activeUnit=b.departments.find(d=>d.id===dept);
-  const [now,prior]=b.ranges.map(r=>r.from+" — "+r.to);
+  const [now,prior]=b.ranges.map(r=>showDay(r.from)+" — "+showDay(r.to));
   const blank=t("داده‌ای در این محدوده ثبت نشده است.","No records in this scope.");
   const tabs=[
     ["overview",t("نمای مدیریتی","Overview")],["workforce",t("نیروی انسانی و خروج","Workforce & exits")],
@@ -69,7 +71,7 @@ export default function Dashboard({board:b,fa,account}:{board:PeopleBoard;fa:boo
         aria-label={d.begin+" — "+d.finish+" · +"+d.joins+" / −"+d.exits} title={d.begin+" — "+d.finish}>
         {[d.joins,d.exits].map((v,i)=><span key={i} style={{height:100*v/peak+"%"}}><b>{v?fmt(v):""}</b></span>)}
       </button>)}</div>
-      <div className="pa-axis" dir="ltr"><small>{b.filters.from}</small><small>{b.filters.to}</small></div>
+      <div className="pa-axis" dir="ltr"><small>{showDay(b.filters.from)}</small><small>{showDay(b.filters.to)}</small></div>
     </article>;
   }
   const groups=[["met",t("در سطح هدف","Met")],["one",t("یک سطح فاصله","One below")],["many",t("بیش از یک سطح","Further below")],["unknown",t("ارزیابی نشده","Unassessed")]];
@@ -123,8 +125,8 @@ export default function Dashboard({board:b,fa,account}:{board:PeopleBoard;fa:boo
         {!b.scope&&<option value="">{t("همهٔ واحدها","All departments")}</option>}{b.departments.map(d=><option key={d.id} value={d.id}>{label(d)}</option>)}</select></label>
       <label>{t("تیم","Team")}<select name="team" value={team} disabled={!dept} onChange={e=>setTeam(e.target.value)}>
         <option value="">{t("همهٔ تیم‌ها","All teams")}</option>{activeUnit?.teams.map(g=><option key={g.id} value={g.id}>{label(g)}</option>)}</select></label>
-      <label>{t("از تاریخ","From")}<input name="from" type="date" required value={from} min="1901-01-01" max={to} onChange={e=>setFrom(e.target.value)}/></label>
-      <label>{t("تا تاریخ","To")}<input name="to" type="date" required value={to} min={from} max={b.today} onChange={e=>setTo(e.target.value)}/></label>
+      <label>{t("از تاریخ","From")}<DateField name="from" type="date" required value={from} min="1901-01-01" max={to} onChange={e=>setFrom(e.target.value)}/></label>
+      <label>{t("تا تاریخ","To")}<DateField name="to" type="date" required value={to} min={from} max={b.today} onChange={e=>setTo(e.target.value)}/></label>
       <select aria-label={t("بازه آماده","Preset")} value="" onChange={e=>{if(e.target.value){setFrom(shift(b.today,1-Number(e.target.value)));setTo(b.today);}}}>
         <option value="">{t("بازهٔ آماده","Preset")}</option>{[30,90,365].map(d=><option key={d} value={d}>{fmt(d)} {t("روز اخیر","days")}</option>)}</select>
       <button className="pa-btn primary">{t("اعمال","Apply")}</button>

@@ -6,7 +6,7 @@ export type ScanVerdict =
   | { kind: "confirmed" | "readable"; receipt: string; rotation?:number; fields?: IdentityFields }
   | { kind: "wrongDocument"; looksLike: ScanSlot | null }
   | { kind: "uncertain" | "expired" | "oversize" | "unreadable" | "unavailable" | "mismatch" | "busy" }
-  | {kind:"missingId"; rotation?:number};
+;
 
 export function identifyDocument(text: string) {
   const words = toLatinDigits(text).normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c\u200fـ:،./-]/g,"");
@@ -104,4 +104,15 @@ export function readIdToken(text:string){
     .replace(/(\d)[ \t‐‑–—−ـ-]+(?=\d)/g,"$1");
   const ids=new Set((clean.match(/(?<!\d)\d{10}(?!\d)/g)??[]).filter(isValidNationalId));
   return ids.size===1?[...ids][0]:undefined;
+}
+
+// Count distinct printed labels, never the number of repeated OCR passes.
+export function bookletLabels(text:string){
+  const s=normalizedName(text).replace(/[.:،؛ـ]/g,"");
+  if(/فاکتور|گواهینامه|قرارداد|کارتملی|کارتهوشمندملی|گذرنامه|پرداخت/.test(s))return false;
+  const heading=/شناسنامه|سندسجلی|سندولادت|شناسنام[ۀه]|شناسنامە/.test(s);
+  const registry=/ثبتاحوال|سازمانثبت|ثبتوقایع|حوزهثبت|محلتنظیمسند|محلصدورسند/.test(s);
+  const count=[/نامپدر|مشخصاتپدر/,/ناممادر|مشخصاتمادر/,/محلتولد|محلولادت/,/تاریختولد|تاریخولادت/,
+    /محلصدور|تاریخصدور/,/نامخانوادگی/,/شمارهملی|کدملی/,/شمارهشناسنامه|شمارهسند/].filter(p=>p.test(s)).length;
+  return (heading && count>=2) || (registry && count>=3 && /مادر|ولادت|شمارهسند/.test(s));
 }

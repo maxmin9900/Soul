@@ -1,4 +1,5 @@
 "use client";
+import {DateField} from "@/components/ui/date-field";
 import {useRouter,useSearchParams} from "next/navigation";
 import Link from "next/link";
 import {useState,type FormEvent} from "react";
@@ -11,6 +12,7 @@ import Coach from "./coach";
 type Board=Awaited<ReturnType<typeof skillBoard>>;
 type Tab="profile"|"career"|"plans"|"matrix"|"framework";
 export default function Workspace({board,fa,first}:{board:Board,fa:boolean,first:Tab}){
+  const showDay=(value:string)=>fa?new Date(value).toLocaleDateString("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}):value;
   const t=(a:string,b:string)=>fa?a:b;
   const router=useRouter();
   const {catalog,jobs,staff,canEdit,admin,detail:d}=board;
@@ -94,7 +96,7 @@ export default function Workspace({board,fa,first}:{board:Board,fa:boolean,first
       {scale.map((s,i)=>i>=min?<option key={i} value={i}>{i} · {s}</option>:null)}</select></label>;
   }
   function date(value?:string|null){
-    return <label>{t("مهلت","Due date")}<input type="date" required name="due" min={today} defaultValue={value&&value>=today?value:""}/></label>;
+    return <label>{t("مهلت","Due date")}<DateField type="date" required name="due" min={today} defaultValue={value&&value>=today?value:""}/></label>;
   }
   function compare(p:typeof current){
     if(!p?.requirements.length) return <p>{t("برای این جایگاه هنوز سطح موردنیاز ثبت نشده است.","No requirements defined for this position.")}</p>;
@@ -157,7 +159,7 @@ export default function Workspace({board,fa,first}:{board:Board,fa:boolean,first
       </>}
       {d&&tab==="career"&&<>
         <article><h2>{t("مقصد شغلی","Career destination")}</h2>
-          {d.career&&<p>{destination&&jobName(destination)} · {d.career.due} · {d.career.motivation}</p>}
+          {d.career&&<p>{destination&&jobName(destination)} · {showDay(d.career.due)} · {d.career.motivation}</p>}
           <form onSubmit={submit("career")}>
             <label>{t("جایگاه هدف","Target role")}<select required name="positionId" value={target} onChange={e=>aim(e.target.value)}>
               <option value="">{t("مقایسه با جایگاه دیگر","Compare with another position")}</option>
@@ -195,7 +197,7 @@ export default function Workspace({board,fa,first}:{board:Board,fa:boolean,first
         </article>
         {d.plans.map(p=><article key={p.id+p.updatedAt}>
           <h2>{labelOf(p.skillId)} · {level(p.target)}</h2>
-          <p>{p.source==="REVIEW"?t("از ارزیابی","From review"):t("توسعه مهارت","Skill development")} · {p.due} · {p.status==="DONE"?t("تکمیل شد","Completed"):p.status==="SUBMITTED"?t("منتظر مدیر","Awaiting review"):p.due<today?t("عقب‌افتاده","Overdue"):t("در جریان","In progress")}</p>
+          <p>{p.source==="REVIEW"?t("از ارزیابی","From review"):t("توسعه مهارت","Skill development")} · {showDay(p.due)} · {p.status==="DONE"?t("تکمیل شد","Completed"):p.status==="SUBMITTED"?t("منتظر مدیر","Awaiting review"):p.due<today?t("عقب‌افتاده","Overdue"):t("در جریان","In progress")}</p>
           <button onClick={()=>{choose(p.skillId);move("profile");}}>{t("سطح تأییدشده","Verified level")} · {level(verified(p.skillId))}</button>
           <p>{p.activity}</p><p>{t("معیار","Measure")} · {p.measure}</p>
           {p.result&&<p>{t("نتیجه","Outcome")} · {p.result}</p>}

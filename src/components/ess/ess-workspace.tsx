@@ -144,10 +144,10 @@ export function EssWorkspace({ board, token }: { board: EssBoard; token?: string
                 {t("hr.personalInfo")}
               </SectionTitle>
               <div className="grid gap-x-8 gap-y-0 sm:grid-cols-2">
-                <Info label={t("hr.nationalId")} value={emp.nationalId} />
-                <Info label={t("hr.phone")} value={emp.phone} />
-                <Info label={t("hr.bankAccount")} value={emp.bankAccount} />
-                <Info label={t("hr.sheba")} value={emp.sheba} />
+                <Info label={t("hr.nationalId")} value={emp.nationalId ? num(emp.nationalId) : emp.nationalId} />
+                <Info label={t("hr.phone")} value={emp.phone ? num(emp.phone) : emp.phone} />
+                <Info label={t("hr.bankAccount")} value={emp.bankAccount ? num(emp.bankAccount) : emp.bankAccount} />
+                <Info label={t("hr.sheba")} value={emp.sheba ? num(emp.sheba) : emp.sheba} />
               </div>
               <p className="text-[10.5px] leading-6" style={{ color: "var(--soul-text-muted)" }}>
                 {t("ess.identityOwnedByYou")}

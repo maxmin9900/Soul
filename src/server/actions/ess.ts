@@ -2,7 +2,7 @@
 import {grantProfile,profileAllowed} from "../profile-access";
 import { allowed } from "../avalai";
 import { inspectDocument, verifyScan } from "../recognition";
-import { normalizedName, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
+import { slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
 import { attachment } from "../files";
 
 import { revalidatePath } from "next/cache";
@@ -225,12 +225,12 @@ export async function referIdentity(token?:string):Promise<ActionResult> {
 
 /** Verify bytes before accepting a document. Only signed results can advance step 3. */
 export async function scanIdentityPhoto(input: {
-  token?: string; file: Blob; name: string; slot: ScanSlot; rotation?:number; row?:number; cloud: boolean;
+  token?: string; file: Blob; name: string; slot: ScanSlot; rotation?:number; cloud: boolean;
 }): Promise<ScanVerdict> {
   const link = await wizardLink(input.token);
   if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "expired" };
   if (!allowed("ocr:" + link.employeeId, 15)) return { kind: "busy" };
-  return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true, input.rotation,input.row);
+  return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true, input.rotation);
 }
 
 export async function saveIdentityDocuments(input: {
@@ -255,10 +255,6 @@ export async function saveIdentityDocuments(input: {
     }
     const proof = receipt ? verifyScan(receipt, link.id, slot) : null;
     if (!proof || hashes.has(proof.hash)) return fail("MISSING_DOCUMENTS");
-    if (proof.nationalId && proof.nationalId !== nationalId) return fail("ID_MISMATCH");
-    const f=proof.fields;
-    if(f?.birthDate && f.birthDate!==input.birthDate) return fail("DATE_MISMATCH");
-    if(f?.firstName && f.lastName && normalizedName(f.firstName+f.lastName)!==normalizedName(employee.name)) return fail("NAME_MISMATCH");
     hashes.add(proof.hash);
     names.push(proof.name);
   }

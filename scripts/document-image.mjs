@@ -72,3 +72,15 @@ export async function layoutPixels(photo, rotation=0){
   if(![0,90,180,270].includes(rotation))throw Error("Invalid rotation");
   return magick(photo,[...limits,"JPEG:-","-rotate",String(rotation),"-resize","640x400!","-depth","8","rgb:-"]);
 }
+
+// An open Iranian booklet has an explanatory page over the identity page.
+// The two crops overlap slightly so that an off-centre fold does not split words.
+export async function bookletRegion(png,upper=false,contrast=false){
+  const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+  const rect=w+"x"+Math.ceil(h*.56)+"+0+"+(upper?0:Math.floor(h*.44));
+  const result=await magick(png,[...limits,"PNG:-","-crop",rect,"+repage",
+    "-resize","1750x1450","-colorspace","Gray","-contrast-stretch","2%x2%",
+    ...(contrast?["-threshold","52%"]:["-unsharp","0x1"]),"-strip","PNG:-"]);
+  if(!result)throw Error("IMAGE_UNAVAILABLE");
+  return result;
+}

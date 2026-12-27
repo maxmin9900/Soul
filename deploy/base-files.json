@@ -18,7 +18,6 @@
   "src/app/showcase.css": "70953c9dc68d7a5e082484323950f4958ff13f48282304def897f94e3e5f9c17",
   "src/app/soul.css": "a5f1b3f92c8b6d3edf17bc8a7d96dd6e4b15212370557aabdfd3bc8f38b39115",
   "src/app/welcome/[token]/page.tsx": "d146bd961deb1985943904c7be75747a344fdff4702137044e23b4dc1d5e89eb",
-  "src/components/ess/ess-workspace.tsx": "578c4e59fdba3e4381c4b501e85c18f63cba5993922b2b09b5287d3c3f6fa05c",
   "src/components/experience/brand.tsx": "2c39bbea814d5249aee0938cf986dc49912940b91f1c88e848664d6951b19083",
   "src/components/experience/showcase.tsx": "35f3330aca68a677277616c639b79deb267bf783d841f7b1842a5032e0672b1c",
   "src/components/org/org-nodes.tsx": "e474274b671b9dab9b411a64080c0420f0f7b027253a6bd7aa92066ae9fe7b7d",

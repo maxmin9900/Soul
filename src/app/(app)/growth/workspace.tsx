@@ -1,4 +1,5 @@
 "use client";
+import {DateField} from "@/components/ui/date-field";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export default function Growth({fa,people,detail:d}:{fa:boolean,people:Person[],
  const day=k==="due"||k==="followUp";
  const attr={id:k,required:true,disabled:busy,value:data[k]??"",onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{set({...data,[k]:e.target.value});flag(bad.filter(a=>a!==k))},className:ctl+(bad.includes(k)?" ring-2 ring-red-500":""),"aria-invalid":bad.includes(k)};
  return <div key={k}><label className="text-sm font-medium" htmlFor={k}>{labels[k]} *</label>
- {day?<input {...attr} type="date" min={earliest} dir="ltr"/>:<textarea {...attr} maxLength={1500} rows={3}/>}
+ {day?<DateField {...attr} type="date" min={earliest} dir="ltr"/>:<textarea {...attr} maxLength={1500} rows={3}/>}
  {bad.includes(k)&&<small role="alert" className="text-red-500">{day?p("یک تاریخ معتبر از "+date(earliest)+" به بعد انتخاب کنید.","Choose a valid date from "+date(earliest)):p("حداقل ۵ نویسه بنویسید.","Enter at least 5 characters.")}</small>}
  {k==="development"&&<div className="my-3 space-y-2 rounded-xl bg-primary/5 p-3 text-sm">
  <p>{p("برای پیش‌نویس چهار هفته‌ای فقط مهارت انتخابی و زبان به سرویس هوش مصنوعی ابری ارسال می‌شود.","Only the selected skill and language go to the cloud AI service for a four-week draft.")}</p>

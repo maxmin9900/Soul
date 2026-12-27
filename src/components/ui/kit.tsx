@@ -1,4 +1,5 @@
 "use client";
+import {DateField} from "./date-field";
 
 import { UserRound as ProfileIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -127,6 +128,7 @@ export function Field({
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const { name = "", type, defaultValue, value } = props;
   const { attrs, hint } = useFieldError(name);
+  if(type==="date")return <><DateField {...props} {...attrs} className={cn("soul-input",props.className)}/>{hint}</>;
   const amount = amountNames.has(name);
   const numeric = amount || type === "number";
   const positive = ["salary", "salaryMin", "salaryMax", "contractMonths", "ageMin", "ageMax"].includes(name);
