@@ -49,7 +49,7 @@ const ERRORS: Record<string, { fa: string; en: string }> = {
   DATE_MISMATCH:{fa:"تاریخ تولد با مدرک هم‌خوانی ندارد. تاریخ یا تصویر را بررسی کنید.",en:"Birth date differs from the document."},
   NAME_MISMATCH:{fa:"نام خوانده‌شده با مرحله قبل هم‌خوانی ندارد. اطلاعات را بررسی یا درخواست بررسی حضوری کنید.",en:"Name differs from step 2. Check the details or request HR review."},
   REVIEW_LIMIT:{fa:"یک دقیقه صبر کنید.",en:"Please wait one minute."},
-  MISSING_DOCUMENTS: { fa: "هر سه تصویر را تأیید کنید. اگر بیش از ۳۰ دقیقه گذشته، دوباره بارگذاری کنید.", en: "Upload all three images." },
+  MISSING_DOCUMENTS: { fa: "هر سه تصویر را بارگذاری کنید. اگر بیش از ۳۰ دقیقه گذشته، دوباره بارگذاری کنید.", en: "Upload all three images." },
 };
 
 const OTP_LENGTH = 6;
@@ -639,9 +639,9 @@ function DocumentsStep({
     <div className="flex flex-col gap-3.5">
       <label className="flex items-start gap-2 text-xs leading-6 p-3 rounded-xl bg-slate-400/10">
         <input type="checkbox" className="mt-1" checked={cloud} disabled={scanning} onChange={e => setCloud(e.target.checked)} />
-        {locale === "fa" ? "برای تصاویر بعدی، با ارسال تصویر مدرک به سرویس هوش مصنوعی ابری فقط برای تشخیص نوع مدرک موافقم. در حالت عادی بررسی روی سرور سازمان انجام می‌شود." : "Send subsequent images to the cloud AI service only to classify the document type. By default, processing stays on the organization’s server."}
+        {locale === "fa" ? "با ارسال تصاویر بعدی روی و پشت کارت ملی برای تشخیص ابری موافقم. شناسنامه فقط بارگذاری می‌شود." : "Use cloud recognition for subsequent national card images. The birth certificate is upload-only."}
       </label>
-      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">{locale==="fa"?"OCR ۱۱":"OCR 11"}</small></h2>
+      <h2 className="text-[15px] font-bold">{t("wz.docsTitle")} <small dir="ltr" className="text-xs font-normal opacity-70">{locale==="fa"?"OCR ۱۲":"OCR 12"}</small></h2>
 
       <div>
         <p className="text-[11px] mb-2" style={{ color: "var(--soul-text-muted)" }}>
@@ -677,7 +677,7 @@ function DocumentsStep({
         <p className="text-[11px] mb-2" style={{ color: "var(--soul-text-muted)" }}>
           {t("wz.birthCert")} <span style={{ color: "#f87171" }}>*</span>
         </p>
-        <UploadBox token={token} cloud={cloud}
+        <UploadBox token={token} cloud={false}
           label={t("wz.birthCertBox")}
           fileName={cert}
           onPick={setCert}
@@ -778,7 +778,7 @@ function UploadBox({
       if(fresh){
         original.current=null;
         setPreview("");
-        const problem=await checkDocumentImage(file);
+        const problem=await checkDocumentImage(file,slot==="birthCertificate");
         if(current!==revision.current) return;
         if(problem){ onReject(problem); onScan(undefined); return; }
         original.current=file;
@@ -840,9 +840,12 @@ function UploadBox({
         </span>
       ) : null}
       {preview && <img src={preview} alt={label} className="size-24 max-w-full rounded-lg object-contain" style={{transform:"rotate("+rotation+"deg)"}} />}
-      {scan ? <ScanNote verdict={scan} /> : null}
+      {slot==="birthCertificate" && scan==="running" ?
+        <span className="text-xs">{locale==="fa"?"در حال بارگذاری…":"Uploading…"}</span> :
+        scan && scan!=="running" && scan.kind==="uploaded"?null:
+        scan ? <ScanNote verdict={scan} /> : null}
     </label>
-    {original.current && !filled && scan && scan!=="running" &&
+    {slot!=="birthCertificate" && original.current && !filled && scan && scan!=="running" &&
       <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
         {preview && <button type="button" className="rounded-lg border px-3 py-2"
           onClick={()=>setRotation(r=>(r+270)%360)}>{locale==="fa"?"۹۰° به چپ":"Rotate left 90°"}</button>}

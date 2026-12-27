@@ -1,12 +1,12 @@
 import "server-only";
 import {smartCardBack} from "@/lib/card-layout";
 
-import { bookletRegion, documentPhoto, layoutPixels, cardRegion, ocrImage } from "../../scripts/document-image.mjs";
+import { documentPhoto, layoutPixels, cardRegion, ocrImage } from "../../scripts/document-image.mjs";
 import { execFile } from "node:child_process";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { complete } from "./avalai";
-import { bookletLabels, normalizedName, identifyDocument, visionEvidence, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
+import { normalizedName, identifyDocument, visionEvidence, slots, type ScanSlot, type ScanVerdict } from "@/lib/document-scan";
 import { MAX_DOCUMENT_BYTES, MIN_DOCUMENT_BYTES, MIN_DOCUMENT_EDGE } from "@/lib/validation";
 
 const secret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
@@ -51,7 +51,7 @@ async function localScan(photo:Buffer,slot:ScanSlot){
   const deadline=Date.now()+38_000;
   const normal=await ocrImage(photo);
   const portrait=normal.readUInt32BE(20)>normal.readUInt32BE(16);
-  const order=portrait && slot!=="birthCertificate"?[270,90,0,180]:[0,180,270,90];
+  const order=portrait?[270,90,0,180]:[0,180,270,90];
   const w=normal.readUInt32BE(16),h=normal.readUInt32BE(20);
   if(slot==="cardBack" && Math.max(w,h)/Math.min(w,h)>=1.31 && Math.max(w,h)/Math.min(w,h)<=1.92){
     for(const angle of portrait?[270,90]:[0,180]){
@@ -65,7 +65,7 @@ async function localScan(photo:Buffer,slot:ScanSlot){
       }
     }
   }
-  const collected=new Map<number,string>();
+
   const titles=new Map<number,string>();
   for(const pass of [1,0,2,3]){
     for(const angle of order){
@@ -82,19 +82,6 @@ async function localScan(photo:Buffer,slot:ScanSlot){
           if(side)return {kind:side,angle};
         }
       }
-      if(slot!=="birthCertificate")continue;
-      let combined=(collected.get(angle)??"")+"\n"+text;
-      const vertical=(angle%180===0)===portrait;
-      if(vertical && pass===1){
-        const full=await ocrImage(photo,3,angle);
-        for(const [upper,contrast,psm] of [[false,false,6],[true,false,3],[false,true,3]] as const){
-          if(Date.now()>deadline)throw Error("OCR_TIMEOUT");
-          combined+="\n"+await readLocal(await bookletRegion(full,upper,contrast),psm);
-          if(bookletLabels(combined))return {kind:"birthCertificate" as const,angle};
-        }
-      }
-      collected.set(angle,combined);
-      if(bookletLabels(combined))return {kind:"birthCertificate" as const,angle};
     }
   }
   return {kind:null,angle:0};
@@ -103,31 +90,34 @@ async function localScan(photo:Buffer,slot:ScanSlot){
 let running = 0;
 export async function inspectDocument(file: Blob, name: string, slot: ScanSlot, link: string, cloud: boolean, rotation=0): Promise<ScanVerdict> {
   if(![0,90,180,270].includes(rotation)) return {kind:"unreadable"};
-  if (running >= 1) return { kind: "busy" };
-  if (!(file instanceof Blob) || !slots.includes(slot) || file.size < MIN_DOCUMENT_BYTES || file.size > MAX_DOCUMENT_BYTES)
+  const uploadOnly=slot==="birthCertificate";
+  if (!uploadOnly && running >= 1) return { kind: "busy" };
+  if (!(file instanceof Blob) || !slots.includes(slot) || file.size < (uploadOnly?1:MIN_DOCUMENT_BYTES) || file.size > MAX_DOCUMENT_BYTES)
     return { kind: "unreadable" };
-  running++;
+  if(!uploadOnly)running++;
   try {
-    const photo = await documentPhoto(Buffer.from(await file.arrayBuffer()), MIN_DOCUMENT_EDGE, rotation);
+    const photo = await documentPhoto(Buffer.from(await file.arrayBuffer()), uploadOnly?1:MIN_DOCUMENT_EDGE, rotation);
     if (!photo) return { kind: "unreadable" };
-    let result;
-    try {
-      result = cloud ? {...await readVision(photo),angle:0} : await localScan(photo,slot);
-    } catch { return { kind: "unavailable" }; }
-    if(!result.kind) return {kind:"uncertain"};
-
-    if (result.kind !== slot) return { kind: "wrongDocument", looksLike: result.kind };
-
+    // The certificate slot is upload-only, regardless of the cloud flag.
+    let angle=0;
+    if(!uploadOnly){
+      try {
+        const result=cloud ? {...await readVision(photo),angle:0} : await localScan(photo,slot);
+        if(!result.kind)return {kind:"uncertain"};
+        if(result.kind!==slot)return {kind:"wrongDocument",looksLike:result.kind};
+        angle=result.angle;
+      } catch { return {kind:"unavailable"}; }
+    }
     const evidence: Evidence = {
       link, slot, name: name.replace(/[\x00-\x1f/\\]/g,"_").slice(-180) || slot,
       hash: createHash("sha256").update(photo).digest("hex"),
       expires: Date.now() + 1800000,
     };
     const data = Buffer.from(JSON.stringify(evidence)).toString("base64url");
-    return { kind: "readable", rotation:(rotation+result.angle)%360, receipt: data + "." + sign(data).toString("base64url") };
+    return { kind: uploadOnly?"uploaded":"readable", rotation:(rotation+angle)%360, receipt: data + "." + sign(data).toString("base64url") };
   } catch (error) {
     if (error instanceof Error && error.message === "IMAGE_UNAVAILABLE") return { kind: "unavailable" };
     return { kind: "unreadable" };
   }
-  finally { running--; }
+  finally { if(!uploadOnly)running--; }
 }

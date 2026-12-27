@@ -108,16 +108,16 @@ export type DocumentProblem = "TYPE" | "TOO_SMALL" | "TOO_LARGE" | "LOW_RESOLUTI
  *
  * Client preflight only. The server decodes the image and runs OCR.
  */
-export async function checkDocumentImage(file: File): Promise<DocumentProblem | null> {
+export async function checkDocumentImage(file: File, uploadOnly=false): Promise<DocumentProblem | null> {
   if (file.size > MAX_DOCUMENT_BYTES) return "TOO_LARGE";
-  if (file.size < MIN_DOCUMENT_BYTES) return "TOO_SMALL";
+  if (!uploadOnly && file.size < MIN_DOCUMENT_BYTES) return "TOO_SMALL";
 
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   if (!looksLikeImage(header)) return "TYPE";
 
   const size = await imageSize(file);
   if (!size) return "UNREADABLE";
-  if (Math.min(size.width, size.height) < MIN_DOCUMENT_EDGE) return "LOW_RESOLUTION";
+  if (!uploadOnly && Math.min(size.width, size.height) < MIN_DOCUMENT_EDGE) return "LOW_RESOLUTION";
   return null;
 }
 

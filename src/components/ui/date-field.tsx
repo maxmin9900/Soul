@@ -67,7 +67,7 @@ function SolarField(props:Props){
     {error&&<small role="alert" className="soul-field-error">یک تاریخ مجاز انتخاب کنید.</small>}
     {open&&createPortal(<dialog ref={dialog} dir="rtl" lang="fa" aria-label="تقویم شمسی"
       onKeyDown={e=>e.stopPropagation()} onClose={()=>setOpen(false)} onClick={e=>{e.stopPropagation();if(e.target===e.currentTarget)dialog.current?.close()}}
-      style={{margin:"auto",width:"min(94vw,22rem)",maxHeight:"90dvh",padding:0,border:0,borderRadius:16,background:"var(--soul-surface)",color:"var(--soul-text)"}} className="backdrop:bg-black/50">
+      style={{margin:"auto",width:"min(94vw,22rem)",maxHeight:"90dvh",padding:0,border:"1px solid var(--soul-border-strong)",borderRadius:16,backgroundColor:"var(--soul-elevated, #fff)",boxShadow:"0 18px 64px rgba(0,0,0,.36)",color:"var(--soul-text)"}} className="soul-calendar">
       <div className="space-y-3 p-4 text-sm">
         <div className="flex items-center justify-between gap-1">
           <button type="button" className="p-2 disabled:opacity-30" aria-label="ماه قبل" disabled={jy===first.jy&&jm<=first.jm} onClick={()=>shift(-1)}><ChevronRight size={18}/></button>

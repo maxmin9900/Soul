@@ -40,3 +40,17 @@ test("manual rotation is passed to the server without enabling cloud",async()=>{
   assert.equal(result.kind,"readable");
  }finally{global.fetch=original;}
 });
+
+test("certificate remains upload-only even when cloud was checked for cards",async()=>{
+ const original=global.fetch;
+ try{
+  global.fetch=async (_,init)=>{
+    const body=init?.body as FormData;
+    assert.equal(body.get("slot"),"birthCertificate");
+    assert.equal(body.get("cloud"),"false");
+    return Response.json({kind:"uploaded",receipt:"sample"});
+  };
+  const result=await scanIdentityPhoto({file:new File(["test"],"test.jpg"),slot:"birthCertificate",cloud:true});
+  assert.equal(result.kind,"uploaded");
+ }finally{global.fetch=original;}
+});

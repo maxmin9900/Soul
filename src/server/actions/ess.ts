@@ -229,7 +229,7 @@ export async function scanIdentityPhoto(input: {
 }): Promise<ScanVerdict> {
   const link = await wizardLink(input.token);
   if (!link || !await profileAllowed(link,input.token) || link.step < 3) return { kind: "expired" };
-  if (!allowed("ocr:" + link.employeeId, 15)) return { kind: "busy" };
+  if (!allowed((input.slot==="birthCertificate"?"upload:":"ocr:") + link.employeeId, 15)) return { kind: "busy" };
   return inspectDocument(input.file, input.name, input.slot, link.id, input.cloud === true, input.rotation);
 }
 

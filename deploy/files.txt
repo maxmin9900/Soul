@@ -96,3 +96,5 @@ src/lib/card-layout.ts
 tests/card-layout.test.ts
 src/components/ess/ess-workspace.tsx
 src/components/ui/date-field.tsx
+src/app/globals.css
+src/lib/validation.ts

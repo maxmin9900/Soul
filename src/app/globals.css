@@ -479,3 +479,13 @@ label:has([required]) > .soul-label::after { content: " *"; color: #ef5656; }
   color: #fff; background: #991b1b; padding: 10px 16px; font-size: 13px;
   border-radius: 10px; cursor: pointer;
 }
+
+.soul-calendar::backdrop {
+  background: rgba(12, 9, 18, .58);
+  backdrop-filter: blur(3px);
+}
+.soul-calendar select {
+  background-color: var(--soul-card);
+  color: var(--soul-text);
+  border: 1px solid var(--soul-border-strong);
+}
