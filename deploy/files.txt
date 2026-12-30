@@ -106,3 +106,5 @@ src/components/experience/brand.tsx
 src/components/experience/orb.tsx
 src/components/experience/showcase.tsx
 src/components/org/org-nodes.tsx
+src/app/motion.css
+src/components/talent/request-card.tsx

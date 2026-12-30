@@ -1,0 +1,128 @@
+/* Local entrance effects never transform the app shell or scrolling containers.
+   Fixed dialogs and the chart canvas keep their own coordinate systems. */
+@keyframes soul-rise {
+  from { opacity: 0; translate: 0 var(--lift, 10px); }
+}
+@keyframes soul-appear { from { opacity: 0 } }
+@keyframes soul-expand {
+  from { opacity: 0; scale: .97; translate: 0 -5px }
+}
+@keyframes soul-drawer {
+  from { opacity: 0; translate: var(--start-edge) 0 }
+}
+@keyframes soul-fill { from { scale: 0 1 } }
+@keyframes soul-grow { from { scale: 1 0 } }
+@keyframes soul-wave {
+  from { translate: 2% -3%; scale: 1.11 }
+  to { translate: -2% 2%; scale: 1.09 }
+}
+@keyframes soul-pulse {
+  0%,100% { opacity: .32; translate: 0 1px }
+  45% { opacity: 1; translate: 0 -3px }
+}
+@keyframes soul-tick {
+  0% { opacity: 0; scale: .6 }
+  65% { scale: 1.12 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --settle: cubic-bezier(.18,.76,.26,1);
+    --start-edge: -24px;
+    --inline-edge: left;
+    --ahead: 4px;
+  }
+  :root[dir=rtl] { --start-edge: 24px; --inline-edge: right; --ahead: -4px }
+  html:has(.showcase) { scroll-behavior: smooth }
+  .public-bar { --lift: -12px; animation: soul-rise .46s var(--settle) backwards }
+  .intro > :is(.orbit-label,h1,p,.hero-ctas) {
+    --lift: 18px; animation: soul-rise .6s var(--settle) backwards;
+  }
+  .intro h1 { animation-delay: 80ms }
+  .intro p { animation-delay: 150ms }
+  .intro .hero-ctas { animation-delay: 220ms }
+  .showcase .cta {
+    transition: background .22s, box-shadow .25s, translate .22s var(--settle), scale .14s;
+  }
+  .showcase .cta:active, .soul-btn:enabled:active, .account-toggle:active { scale: .96 }
+  .showcase :is(.public-nav,summary,.cta) svg, .work-rail a svg,
+  .desk-row svg,.soul-mark svg,.account-toggle,.work-drawer a svg,.companion svg {
+    transition: transform .28s var(--settle),translate .28s var(--settle),rotate .48s var(--settle),scale .2s;
+  }
+  .showcase details[open] p, .guide-steps > div, .explore article > div,
+  .explore li, .guide-dialog h2, .guide-dialog p {
+    animation: soul-rise .32s var(--settle) backwards;
+  }
+  .guide-progress button,.explore-tabs button,.pa nav button,.soul-tabs [role=tab] {
+    transition: color .2s,background-color .2s,border-color .2s,box-shadow .2s;
+  }
+  .guide-progress [aria-pressed=true] svg, .soul-wizard svg.lucide-check {
+    animation: soul-tick .34s var(--settle);
+  }
+  :is(.work-drawer,.mega,.guide-steps,.explore ul,.desk-stack,.pa-kpis,.sk-wrap) > :nth-child(2) { animation-delay: 45ms }
+  :is(.work-drawer,.mega,.guide-steps,.explore ul,.desk-stack,.pa-kpis,.sk-wrap) > :nth-child(3) { animation-delay: 90ms }
+  :is(.work-drawer,.mega,.guide-steps,.explore ul,.desk-stack,.pa-kpis,.sk-wrap) > :nth-child(n+4) { animation-delay: 125ms }
+  .work-drawer { animation: soul-drawer .28s var(--settle) }
+  .work-drawer a, .mega > *, .expanded .public-nav, .login-box,
+  .desk-stack > .soul-card, .pa-kpis > button, .sk-wrap article,
+  .workspace-heading > :first-child, .desk .welcome-strip h1,
+  .work-body .soul-scroll header > h1, .login-box .soul-card > :is(h1,button) {
+    animation: soul-rise .36s var(--settle) backwards;
+  }
+  .login-box .soul-card button { animation-delay: .12s }
+  .work-body, .soul-wizard .soul-scroll > :not([role=alert]),
+  .work-body :is(section,aside,article).soul-card, .soul-companion [role=log] > section {
+    animation: soul-appear .24s ease-out;
+  }
+  .welcome-strip .soul-ribbon,.login-view .soul-ribbon {
+    animation: soul-wave 4.5s ease-in-out alternate 2;
+  }
+  .bell-panel,.account-panel,.public-drop,dialog[open], [role=dialog].animate-fade-in {
+    animation: soul-expand .24s var(--settle);
+  }
+  .bell-panel,.account-panel,.public-drop { transform-origin: top center }
+  dialog[open]::backdrop { animation: soul-appear .22s ease-out }
+  .soul-tabs [aria-selected=true] > span.absolute,
+  .work-body ol li[aria-current] > span:first-child,.pa-bar i {
+    transform-origin: var(--inline-edge) center;
+    animation: soul-fill .48s var(--settle);
+  }
+  .pa-trend button span {
+    transform-origin: bottom;
+    animation: soul-grow .65s var(--settle) backwards;
+    transition: height .35s var(--settle);
+  }
+  .pa-trend button:nth-child(even) span { animation-delay: 75ms }
+  .pa-bar i { transition: width .42s var(--settle) }
+  .soul-companion [role=log] > div:last-child { animation: soul-rise .22s var(--settle) }
+  .soul-companion [role=status]::after {
+    content:""; display:inline-block; margin-inline-start:12px; width:5px;height:5px;
+    border-radius:50%;background:currentColor;box-shadow:8px 0 currentColor,-8px 0 currentColor;
+    animation:soul-pulse 1s ease-in-out infinite;
+  }
+  .soul-btn,.pa-btn,.pa-kpis button,.soul-card-hover,.desk-row,.desk-story,
+  .work-rail a,.work-drawer a,.account-panel a,.work-body tbody tr,.sk-wrap button,
+  .soul-input,.soul-textarea,.soul-select,.request-tile,.explore li {
+    transition: background-color .18s,border-color .2s,color .18s,box-shadow .22s,
+      translate .23s var(--settle),scale .15s;
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .showcase .cta:hover { translate: 0 -3px; box-shadow: inset 0 0 15px #aba2ff55,0 6px 28px #7760ff48 }
+  .soul-mark:hover svg { rotate: 90deg }
+  .work-rail a:hover svg,.companion:hover svg { scale: 1.13 }
+  .desk-row:hover svg:first-child,.work-drawer a:hover svg:first-child,.cta:hover svg {
+    translate: var(--ahead) 0;
+  }
+  .pa-kpis button:enabled:hover,.explore li:hover,.request-tile:enabled:hover,
+  button.soul-card-hover:enabled:hover,.soul-btn-primary:enabled:hover {
+    translate:0 -2px;box-shadow:0 5px 18px #6652cc24;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-iteration-count:1!important;
+    animation-delay:0s!important;
+    transition-delay:0s!important;
+    scroll-behavior:auto!important;
+  }
+}

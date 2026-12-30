@@ -510,7 +510,8 @@
   ],
   "src/app/layout.tsx": [
     "c550972aba740845194a3acb1bdf7f8c574fc249f1bb3ac625920a6f33f26a22",
-    "6b5abd0dfd7467cc1f91a3c5752c51dc77421e65fad7ae0b0b08205cdc9a7f25"
+    "6b5abd0dfd7467cc1f91a3c5752c51dc77421e65fad7ae0b0b08205cdc9a7f25",
+    "63fb01208c30f5958bfe21a20b8c5363b70b67225e710aa677c126bb55fcb93d"
   ],
   "src/app/showcase.css": [
     "70953c9dc68d7a5e082484323950f4958ff13f48282304def897f94e3e5f9c17",
@@ -532,10 +533,19 @@
   ],
   "src/components/experience/showcase.tsx": [
     "35f3330aca68a677277616c639b79deb267bf783d841f7b1842a5032e0672b1c",
-    "ca63a783e06e2c40d335c21ac098203d3240cbdc99782a977c24ec67b195e4c2"
+    "ca63a783e06e2c40d335c21ac098203d3240cbdc99782a977c24ec67b195e4c2",
+    "3dbafa6d007f0af28e5fed347ee59e629adeed99981246dda14b866cfa84da92"
   ],
   "src/components/org/org-nodes.tsx": [
     "e474274b671b9dab9b411a64080c0420f0f7b027253a6bd7aa92066ae9fe7b7d",
     "5494481c3f8152f95d1eafc3d39dee3d6dc571628d31412c96230ccf77418df3"
+  ],
+  "src/app/motion.css": [
+    null,
+    "bea035698f7e35a285a9bbd09790883079f84a0e820d47851ce9f35c6e242099"
+  ],
+  "src/components/talent/request-card.tsx": [
+    "52633f2b6359067fe673bd8105eefbcc16eba173db689918e79a2145eb16f624",
+    "8e627b9d7af84e935bd0a7dd0d6a6efcb888276d97317424f8eb1d7e582e74e6"
   ]
 }

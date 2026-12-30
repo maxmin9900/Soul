@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import "./globals.css";
 import "./soul.css";
 import "./showcase.css";
+import "./motion.css";
 import { dirOf } from "@/i18n/locale";
 import { getLocale } from "@/i18n/server";
 

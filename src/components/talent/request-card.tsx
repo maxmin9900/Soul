@@ -80,7 +80,7 @@ export function RequestCard({
     <button
       type="button"
       onClick={onSelect}
-      className={cn("w-full text-start rounded-xl p-3 flex flex-col gap-2.5 transition-colors")}
+      className={cn("request-tile w-full text-start rounded-xl p-3 flex flex-col gap-2.5 transition-colors")}
       style={{
         background: active ? "var(--soul-primary-subtle)" : "var(--soul-card)",
         border: `1px solid ${active ? "var(--soul-primary)" : "var(--soul-border)"}`,

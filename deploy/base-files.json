@@ -20,7 +20,6 @@
   "src/components/settings/settings-workspace.tsx": "4c1bdacbe04b53274d7976fe9b2c53d55dd3cb4cc04b586eb2feb217217c430d",
   "src/components/shell/global-search.tsx": "d41fa8df180561a866d7e5d795bbfce9d86ed4aef73102a462c7bc6842c61c51",
   "src/components/shell/icons.tsx": "a5fec772b2756c077fe3f4ef2f9d82684880b24ca4aedbc0e886d218cde32b61",
-  "src/components/talent/request-card.tsx": "52633f2b6359067fe673bd8105eefbcc16eba173db689918e79a2145eb16f624",
   "src/components/talent/talent-views.tsx": "1b840a55cb238294a077e4dffea8d1ac86a12c5684931667d5b2a9d282f5979a",
   "src/components/talent/talent-workspace.tsx": "6081dce6e4b191a5575f0c8a180769e2bf8de84246922bd513fd781e90ace900",
   "src/components/ui/download.tsx": "70257e7594709048c9682ca853bfa4297eb57ec9806fceb5aedb96a0deface0e",

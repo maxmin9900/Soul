@@ -15,6 +15,7 @@ export function Showcase({locale}:{locale:Locale}) {
   const [mobile,setMobile]=useState(false);
   const [floating,setFloating]=useState(false);
   const [active,setActive]=useState(0);
+  const content=useRef<HTMLElement>(null);
   const head=useRef<HTMLElement>(null);
   const demo=useRef<HTMLDialogElement>(null);
   const close=()=>{setMenu(-1);setMobile(false);};
@@ -27,6 +28,39 @@ export function Showcase({locale}:{locale:Locale}) {
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",esc);
     return ()=>{window.removeEventListener("scroll",scroll);document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",esc);};
+  },[]);
+  useEffect(()=>{
+    const root=content.current;
+    if (!root || !("IntersectionObserver" in window) || !Element.prototype.animate) return;
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+    const running=new Set<Animation>();
+    const observer=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        if (reduce.matches || target.contains(document.activeElement)) continue;
+        const sample=target.classList.contains("app-sample");
+        const motion=target.animate([
+          {opacity:0.22,transform:sample?"perspective(900px) translateY(32px) rotateX(6deg) scale(.96)":"translateY(22px)"},
+          {opacity:1,transform:"none"}
+        ],{duration:sample?800:500,easing:"cubic-bezier(.18,.76,.26,1)"});
+        running.add(motion);
+        motion.onfinish=()=>running.delete(motion);
+      }
+    },{threshold:0.06});
+    const stop=()=>{
+      observer.disconnect();
+      running.forEach(motion=>motion.cancel());
+      running.clear();
+    };
+    const sync=()=>{
+      stop();
+      if(!reduce.matches) root.querySelectorAll(".app-sample,.explore h2,.explore-tabs,#about > *,#questions h2,details")
+        .forEach(node=>observer.observe(node));
+    };
+    sync();
+    reduce.addEventListener("change",sync);
+    return ()=>{stop();reduce.removeEventListener("change",sync);};
   },[]);
   const modules=[
     {title:l("سازمان","Core HR"),icon:Network,lead:l("ساختار و کارکنان","People and structure"),copy:l("از چارت سازمانی شروع کنید. اعضای هر تیم، مدیر مستقیم و جایگاه‌های خالی را ببینید و برای جایگاه موردنظر درخواست جذب بسازید.","Explore departments, teams, reporting lines and open positions. Start a hiring request from a vacancy."),items:[l("چارت سازمانی","Org chart"),l("تیم‌ها و جایگاه‌ها","Teams and positions"),l("پرونده کارکنان","Employee records")]},
@@ -78,7 +112,7 @@ export function Showcase({locale}:{locale:Locale}) {
         <div className="mega-tail"><button onClick={openTour}>{tour}<ArrowRight size={16}/></button><button onClick={()=>jump(5)}>{modules[5].title}<ArrowRight size={16}/></button><a onClick={close} href="#questions">{l("راهنمای شروع","Getting started")}<ArrowRight size={16}/></a></div>}
       </div>}
     </header>
-    <main>
+    <main ref={content}>
       <section className="splash">
         <div className="intro">
           <SoulOrb/>
@@ -100,7 +134,7 @@ export function Showcase({locale}:{locale:Locale}) {
       <section id="platform" className="explore">
         <h2>{l("سول برای تیم شما چه کار می‌کند؟","Explore the Soul platform")}</h2>
         <div className="explore-tabs">{modules.map((m,i)=><button key={i} aria-pressed={i===active} onClick={()=>setActive(i)}>{m.title}</button>)}</div>
-        <article><div><h3>{section.lead}</h3><p>{section.copy}</p><button className="cta" onClick={openTour}>{tour}<ArrowRight size={16}/></button></div>
+        <article key={active}><div><h3>{section.lead}</h3><p>{section.copy}</p><button className="cta" onClick={openTour}>{tour}<ArrowRight size={16}/></button></div>
           <ul>{section.items.map(item=><li key={item}><CheckCircle2 size={20}/>{item}</li>)}</ul>
         </article>
       </section>
@@ -112,7 +146,7 @@ export function Showcase({locale}:{locale:Locale}) {
       <div><button className="exit-demo" aria-label={l("بستن","Close")} onClick={()=>demo.current?.close()}><X/></button>
       <div className="guide-progress">{modules.map(({title,icon:Icon},i)=><button title={title} aria-label={title} aria-pressed={i===active} key={i} onClick={()=>setActive(i)}><Icon size={19}/></button>)}</div>
       <h2>{section.title}</h2><p>{section.copy}</p>
-      <div className="guide-steps">{section.items.map((item,i)=><div key={item}><b>{(i+1).toLocaleString(fa?"fa-IR":"en")}</b>{item}</div>)}</div>
+      <div key={active} className="guide-steps">{section.items.map((item,i)=><div key={item}><b>{(i+1).toLocaleString(fa?"fa-IR":"en")}</b>{item}</div>)}</div>
       <div className="guide-actions"><button disabled={active===0} onClick={()=>setActive(active-1)}>{l("قبلی","Back")}</button>
         {active===modules.length-1?<Link className="cta" href="/login">{login}</Link>:<button className="cta" onClick={()=>setActive(active+1)}>{l("بعدی","Next")} <ArrowRight size={16}/></button>}
       </div></div>
