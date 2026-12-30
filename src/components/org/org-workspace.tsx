@@ -67,7 +67,14 @@ export function OrgWorkspace({
   const { t, pick, num, locale } = useLocale();
   const [dialog, setDialog] = useState<Dialog>(null);
   const router = useRouter();
-  const [detail, setDetail] = useState<OrgPosition | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const setDetail = (position: OrgPosition | null) => setDetailId(position?.id ?? null);
+  const detail = useMemo(() => {
+    if (!detailId) return null;
+    return [tree.ceo, ...tree.departments.flatMap(d => [
+      d.head, ...d.teams.flatMap(team => [team.lead, ...team.positions]),
+    ])].find(position => position?.id === detailId) ?? null;
+  }, [tree, detailId]);
   const [menu, setMenu] = useState<{ position: OrgPosition; x: number; y: number } | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");

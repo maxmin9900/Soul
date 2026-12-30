@@ -15,6 +15,7 @@ function fail(error: string): ActionResult {
 }
 
 function refresh() {
+  revalidatePath("/", "layout");
   revalidatePath("/me");
   revalidatePath("/org");
   revalidatePath("/talent");

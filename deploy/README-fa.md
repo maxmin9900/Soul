@@ -1,11 +1,11 @@
 # به‌روزرسانی Soul روی سرور فعلی
 
-بسته شامل سورس اجرایی و آزمون‌هاست. فایل‌های پایه با SHA-256 بررسی می‌شوند. فایل‌های طراحی و مستندات حجیم حذف شده‌اند. ارتقای خودکار برای نسخه‌های Soul-OCR-v2 و Soul-Growth-01 و Soul-Security-02 و Soul-Onboarding-03 و Soul-Skills-04 و Soul-AI-05 و Soul-Sprint-04-05 و Soul-Chat-05 و Soul-Sprint-06 و Soul-People-06 و Soul-OCR-07 و Soul-OCR-08 و Soul-OCR-09 و Soul-OCR-10 و Soul-OCR-11 و Soul-OCR-12 و Soul-Orbit-13 و Soul-Orbit-14 و Soul-Motion-15 طراحی شده است. پیش از نصب از دیتابیس نسخهٔ پشتیبان تهیه کنید و ابتدا روی محیط آزمایشی بررسی کنید. اسکریپت برای نسخهٔ نصب‌شده در `/root/files2/soul` با وب `soul-web:latest`، سازندهٔ محدود `soul-builder` و Nginx قبلی تهیه شده است. در این به‌روزرسانی سرویس‌های ai و web به ترتیب ساخته می‌شوند. آرشیو را داخل مسیر فعال باز نکنید.
+بسته شامل سورس اجرایی و آزمون‌هاست. فایل‌های پایه با SHA-256 بررسی می‌شوند. فایل‌های طراحی و مستندات حجیم حذف شده‌اند. ارتقای خودکار برای نسخه‌های Soul-OCR-v2 و Soul-Growth-01 و Soul-Security-02 و Soul-Onboarding-03 و Soul-Skills-04 و Soul-AI-05 و Soul-Sprint-04-05 و Soul-Chat-05 و Soul-Sprint-06 و Soul-People-06 و Soul-OCR-07 و Soul-OCR-08 و Soul-OCR-09 و Soul-OCR-10 و Soul-OCR-11 و Soul-OCR-12 و Soul-Orbit-13 و Soul-Orbit-14 و Soul-Motion-15 و Soul-Landing-16 طراحی شده است. پیش از نصب از دیتابیس نسخهٔ پشتیبان تهیه کنید و ابتدا روی محیط آزمایشی بررسی کنید. اسکریپت برای نسخهٔ نصب‌شده در `/root/files2/soul` با وب `soul-web:latest`، سازندهٔ محدود `soul-builder` و Nginx قبلی تهیه شده است. در این به‌روزرسانی سرویس‌های ai و web به ترتیب ساخته می‌شوند. آرشیو را داخل مسیر فعال باز نکنید.
 
 در PowerShell ویندوز
 
 ```powershell
-scp "$HOME\Downloads\Soul-Landing-16.zip" root@YOUR_SERVER_IP:/root/files2/
+scp "$HOME\Downloads\Soul-Sync-17.zip" root@YOUR_SERVER_IP:/root/files2/
 ssh root@YOUR_SERVER_IP
 ```
 
@@ -14,7 +14,7 @@ ssh root@YOUR_SERVER_IP
 ```bash
 cd /root/files2 &&
 release=$(mktemp -d /root/files2/soul-release.XXXXXX) &&
-unzip -q Soul-Landing-16.zip -d "$release" &&
+unzip -q Soul-Sync-17.zip -d "$release" &&
 echo "$release" &&
 bash "$release/soul/deploy/update.sh" --check
 ```
@@ -126,3 +126,6 @@ docker compose exec -T web node < "$release/soul/deploy/rotate-demo.cjs"
 پردازش محلی پیش‌فرض است. فقط با رضایت کاربر تصویر کامل کارت ملی برای تشخیص نوع به سرویس ابری فرستاده می‌شود. گزینه بررسی حضوری به منابع انسانی و مدیرعامل مجاز اعلان می‌فرستد و مدرک را خودکار تأیید نمی‌کند. قبل از ورود اطلاعات واقعی، HTTPS و احراز هویت عملیاتی را فعال کنید.
 
 در زبان فارسی، روز و ماه و سال را در تقویم شمسی انتخاب کنید. در زبان انگلیسی همان روز به میلادی نمایش داده می‌شود. داده‌های فرم همچنان با تاریخ استاندارد میلادی به سرور ارسال می‌شوند.
+
+### همگام‌سازی نسخه ۱۷
+در نصب جدید، اجرای کامل `prisma/events.sql` بعد از ساخت جداول لازم است. در ارتقا فقط بخش `SOUL_LIVE_SYNC_V1` اجرا می‌شود. این بخش نام‌های متصل به شناسه را در حساب، درخواست‌های باز و اعلان‌های سیستمی خوانده‌نشده اصلاح می‌کند. تغییرات در همان تراکنش ثبت می‌شوند. صفحات فعال هر ۸ ثانیه و هنگام بازگشت کاربر نسخهٔ داده‌ها را بررسی می‌کنند. بازگردانی ایمیج‌ها تریگرهای دیتابیس و اصلاح نام‌ها را برنمی‌گرداند. نسخه پشتیبان دیتابیس را حفظ کنید.

@@ -29,6 +29,7 @@ function fail(error: string): { ok: false; error: string } {
 }
 
 function refresh(token?: string) {
+  revalidatePath("/", "layout");
   revalidatePath("/onboarding");
   revalidatePath("/org");
   revalidatePath("/me");
@@ -200,7 +201,7 @@ export async function saveBasicIdentity(input: {
       where: { id: link.employeeId },
       data: {
         name,
-        nameEn: input.nameEn.trim() || undefined,
+        nameEn: input.nameEn.trim() || name,
         email,
         avatar: "",
         photoName: input.photoName?.trim() || undefined,

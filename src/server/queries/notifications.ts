@@ -15,11 +15,14 @@ function destination(link: string | null, user: SessionUser) {
 
 export async function notificationFeed(user: SessionUser, limit = 20) {
   const where = { userId: user.userId };
-  const [unread, rows] = await db.$transaction([
+  const [unread, rows, versions] = await db.$transaction([
     db.notification.count({ where: { ...where, read: false } }),
     db.notification.findMany({ where, orderBy: [{ read: "asc" }, { createdAt: "desc" }, { id: "desc" }], take: limit + 1 }),
+    db.$queryRaw<{revision:string}[]>`
+      SELECT encode(sha256(convert_to(coalesce(string_agg(stamp::text, ',' ORDER BY slot), ''), 'UTF8')), 'hex') AS revision
+      FROM soul_sync.clock`,
   ]);
-  return { unread, more: rows.length > limit, items: rows.slice(0, limit).map(({ id, title, titleEn, body, bodyEn, createdAt, link, read }) => ({
+  return { revision: versions[0].revision, unread, more: rows.length > limit, items: rows.slice(0, limit).map(({ id, title, titleEn, body, bodyEn, createdAt, link, read }) => ({
     id, title, titleEn, body, bodyEn, read, link: destination(link, user), createdAt: createdAt.toISOString().slice(0, 10),
   })) };
 }

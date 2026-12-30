@@ -9,7 +9,7 @@ deploy = Path(__file__).resolve().parent
 release = deploy.parent
 manifest = json.loads((deploy / "versions.json").read_text())
 paths = (deploy / "files.txt").read_text().splitlines()
-if paths != list(manifest):
+if paths != list(manifest) or "prisma/events.sql" not in manifest:
     sys.exit("Unexpected update file list.")
 
 def digest(p):
@@ -30,7 +30,7 @@ for name, versions in manifest.items():
             print("Local build settings will be backed up and replaced:", name)
         else:
             bad.append(name)
-for name in ("prisma/events.sql", "package.json", "package-lock.json"):
+for name in ("package.json", "package-lock.json"):
     if digest(live / name) != digest(release / name):
         bad.append(name)
 if bad:

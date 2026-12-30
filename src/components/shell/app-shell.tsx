@@ -8,7 +8,7 @@ import { markNotificationsRead } from "@/server/actions/notifications";
 import type { notificationFeed } from "@/server/queries/notifications";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/i18n/client";
 import type { SessionUser, WorkspaceId } from "@/lib/permissions";
 import { signOut } from "@/server/actions/auth";
@@ -48,6 +48,7 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [drawer, setDrawer] = useState(false);
+  const refreshed = useRef(initialFeed.revision);
   const [feed, setFeed] = useState(initialFeed);
   const [limit, setLimit] = useState(20);
   const [error, setError] = useState(false);
@@ -72,12 +73,19 @@ export function AppShell({
         if (res.status === 401) { router.replace("/login"); return; }
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (!controller.signal.aborted) { setFeed(data); setError(false); }
+        if (!controller.signal.aborted) {
+          setFeed(data);
+          setError(false);
+          if (data.revision !== refreshed.current) {
+            refreshed.current = data.revision;
+            if (data.revision !== initialFeed.revision) router.refresh();
+          }
+        }
       } catch { if (!controller.signal.aborted) setError(true); }
       finally { inFlight = false; }
     }
     void refresh();
-    const timer = setInterval(refresh, 20000);
+    const timer = setInterval(refresh, 8000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -120,7 +128,7 @@ export function AppShell({
             onClick={()=>{closeAll();setDrawer(!drawer);}}><Grid3X3 size={21}/></button>
           <Link href="/" aria-label={home} onClick={closeAll}><SoulMark/></Link>
         </div>
-        <div className="work-search"><GlobalSearch/></div>
+        <div className="work-search"><GlobalSearch revision={feed.revision}/></div>
         <div className="work-actions">
           <div className="relative bell-holder">
             <button

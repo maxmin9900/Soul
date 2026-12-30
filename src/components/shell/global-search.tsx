@@ -15,7 +15,8 @@ const KIND_LABEL: Record<SearchHit["kind"], { fa: string; en: string }> = {
 };
 
 /** Top-bar search across positions, people, requests and candidates. */
-export function GlobalSearch() {
+export function GlobalSearch({ revision }: { revision: string }) {
+  const lastRevision = useRef(revision);
   const { t, pick, locale } = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -49,6 +50,11 @@ export function GlobalSearch() {
   // Debounced so typing does not fire a request per keystroke.
   useEffect(() => {
     if (!open || term.length < 2) return;
+    if (lastRevision.current !== revision) {
+      lastRevision.current = revision;
+      setHits([]);
+      if (page > 0) { setPage(0); return; }
+    }
     let cancelled = false;
     const id = setTimeout(async () => {
       setBusy(true);
@@ -66,7 +72,7 @@ export function GlobalSearch() {
       cancelled = true;
       clearTimeout(id);
     };
-  }, [term, open, page]);
+  }, [term, open, page, revision]);
 
   // Results for a term the user has since shortened are simply not shown,
   // rather than cleared from state inside the effect.

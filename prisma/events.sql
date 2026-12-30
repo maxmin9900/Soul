@@ -233,3 +233,139 @@ FROM "HiringRequest" r WHERE n.link='/talent' AND n."titleEn"=r.code||' is ready
 SELECT soul_approval(a) FROM "RequestApproval" a;
 SELECT soul_announce(a) FROM "Announcement" a;
 COMMIT;
+
+-- SOUL_LIVE_SYNC_V1
+BEGIN;
+SET LOCAL lock_timeout='5s';
+CREATE SCHEMA IF NOT EXISTS soul_sync;
+
+-- Transactional invalidation. Different writers normally touch different slots.
+-- A rollback discards both the projections and the revision. No PII in the signal.
+CREATE TABLE IF NOT EXISTS soul_sync.clock (
+  slot smallint PRIMARY KEY, stamp uuid NOT NULL
+);
+CREATE OR REPLACE FUNCTION soul_sync.changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO soul_sync.clock VALUES ((txid_current()%128)::smallint, gen_random_uuid())
+  ON CONFLICT (slot) DO UPDATE SET stamp=excluded.stamp;
+  PERFORM pg_notify('soul_changed',TG_TABLE_NAME);
+  RETURN NULL;
+END $$;
+
+-- Employee owns display names. Login identity and role/scope are independent.
+CREATE OR REPLACE FUNCTION soul_sync.account() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE person record;
+BEGIN
+  SELECT name,"nameEn" INTO person FROM "Employee" WHERE id=NEW."employeeId" FOR SHARE;
+  IF FOUND THEN
+    NEW.name:=person.name; NEW."nameEn":=person."nameEn";
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER soul_account_name BEFORE INSERT OR UPDATE OF "employeeId",name,"nameEn" ON "User"
+FOR EACH ROW WHEN (NEW."employeeId" IS NOT NULL) EXECUTE FUNCTION soul_sync.account();
+
+-- Open hiring requests use the directory. Keep closed records and signed offers frozen.
+CREATE OR REPLACE FUNCTION soul_sync.request_labels() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE src record;
+BEGIN
+  IF NEW.status IN ('CLOSED','CANCELLED','REJECTED','LOCKED') THEN RETURN NEW; END IF;
+  SELECT name,"nameEn" INTO src FROM "User" WHERE id=NEW."requestedById" FOR SHARE;
+  IF FOUND THEN NEW."requestedByName":=src.name; NEW."requestedByNameEn":=src."nameEn"; END IF;
+  SELECT name,"nameEn" INTO src FROM "Employee" WHERE id=NEW."hiringOwnerId" FOR SHARE;
+  IF FOUND THEN NEW."hiringOwnerName":=src.name; NEW."hiringOwnerNameEn":=src."nameEn";
+  ELSIF NEW."hiringOwnerId" IS NULL AND TG_OP='UPDATE' AND OLD."hiringOwnerId" IS NOT NULL THEN
+    NEW."hiringOwnerName":=NULL; NEW."hiringOwnerNameEn":=NULL;
+  END IF;
+  SELECT p.title,p."titleEn", t.name AS team,t."nameEn" AS team_en,
+         d.name AS dept,d."nameEn" AS dept_en, d.id AS dept_id
+  INTO src FROM "Position" p LEFT JOIN "Team" t ON t.id=p."teamId"
+  LEFT JOIN "Department" d ON d.id=coalesce(p."departmentId",t."departmentId")
+  WHERE p.id=NEW."positionId";
+  IF FOUND AND src.dept_id IS NOT DISTINCT FROM NEW."departmentId" THEN
+    NEW."positionTitle":=src.title; NEW."positionTitleEn":=src."titleEn";
+    NEW."teamName":=src.team; NEW."teamNameEn":=src.team_en;
+    NEW."departmentName":=coalesce(src.dept,NEW."departmentName");
+    NEW."departmentNameEn":=coalesce(src.dept_en,NEW."departmentNameEn");
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER soul_request_labels BEFORE INSERT OR UPDATE ON "HiringRequest"
+FOR EACH ROW EXECUTE FUNCTION soul_sync.request_labels();
+
+-- Reproject only linked rows. No string replacement in free text or audit records.
+CREATE OR REPLACE FUNCTION soul_sync.directory() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_TABLE_NAME='Employee' THEN
+    UPDATE "User" SET name=NEW.name,"nameEn"=NEW."nameEn","updatedAt"=clock_timestamp()
+    WHERE "employeeId"=NEW.id AND (name,"nameEn") IS DISTINCT FROM (NEW.name,NEW."nameEn");
+    UPDATE "HiringRequest" SET "hiringOwnerName"=NEW.name
+    WHERE "hiringOwnerId"=NEW.id AND status NOT IN ('CLOSED','CANCELLED','REJECTED','LOCKED');
+  ELSIF TG_TABLE_NAME='User' THEN
+    UPDATE "HiringRequest" SET "requestedByName"=NEW.name
+    WHERE "requestedById"=NEW.id AND status NOT IN ('CLOSED','CANCELLED','REJECTED','LOCKED');
+  ELSE
+    UPDATE "HiringRequest" r SET "positionTitle"=p.title FROM "Position" p
+    WHERE r."positionId"=p.id AND r.status NOT IN ('CLOSED','CANCELLED','REJECTED','LOCKED')
+      AND CASE TG_TABLE_NAME WHEN 'Position' THEN p.id=NEW.id
+        WHEN 'Team' THEN p."teamId"=NEW.id ELSE r."departmentId"=NEW.id END;
+  END IF;
+  RETURN NULL;
+END $$;
+DO $$
+DECLARE entity text;
+BEGIN
+  FOREACH entity IN ARRAY ARRAY['Employee','User','Department','Team'] LOOP
+    EXECUTE format('CREATE OR REPLACE TRIGGER soul_labels AFTER UPDATE ON %I
+      FOR EACH ROW WHEN ((OLD.name,OLD."nameEn") IS DISTINCT FROM (NEW.name,NEW."nameEn"))
+      EXECUTE FUNCTION soul_sync.directory()',entity);
+  END LOOP;
+END $$;
+CREATE OR REPLACE TRIGGER soul_labels AFTER UPDATE ON "Position"
+FOR EACH ROW WHEN ((OLD.title,OLD."titleEn",OLD."teamId",OLD."departmentId")
+ IS DISTINCT FROM (NEW.title,NEW."titleEn",NEW."teamId",NEW."departmentId"))
+EXECUTE FUNCTION soul_sync.directory();
+
+-- Resolve the person behind an unread, generated notification by its exact route.
+CREATE OR REPLACE VIEW soul_sync.inbox AS
+ SELECT n.id,e.id AS person,e.name,e."nameEn" FROM "Notification" n
+ LEFT JOIN "OnboardingRecord" o ON n.link='/hr?onboarding='||o.id||'#on-'||o.id
+ LEFT JOIN "OffboardingRequest" f ON n.link='/hr?offboarding='||f.id||'#off-'||f.id
+ JOIN "Employee" e ON e.id=coalesce(o."employeeId",f."employeeId",
+   substring(n.link from '^/hr[?]employee=([a-zA-Z0-9_-]+)(&|$)'),
+   CASE WHEN n."titleEn"='Set the first review goal' THEN substring(n.link from '^/growth[?]person=([a-zA-Z0-9_-]+)$') END)
+ WHERE NOT n.read AND n.body IS NOT NULL AND n."titleEn" IN
+ ('Employee profile created','Profile completed','Position changed','Onboarding complete',
+ 'Onboarding checklist ready','Exit requested','Exit approved, checklist ready','Exit checklist complete',
+ 'New work report','Employee document added','Set the first review goal');
+CREATE OR REPLACE FUNCTION soul_sync.inbox_name() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE "Notification" n SET body=NEW.name,"bodyEn"=NEW."nameEn"
+  FROM soul_sync.inbox v WHERE v.id=n.id AND v.person=NEW.id AND NOT n.read;
+  RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER soul_inbox_name AFTER UPDATE ON "Employee"
+FOR EACH ROW WHEN ((OLD.name,OLD."nameEn") IS DISTINCT FROM (NEW.name,NEW."nameEn"))
+EXECUTE FUNCTION soul_sync.inbox_name();
+
+-- Reconcile existing installations without sending a second business notification.
+UPDATE "User" u SET name=e.name,"nameEn"=e."nameEn","updatedAt"=clock_timestamp()
+FROM "Employee" e WHERE e.id=u."employeeId" AND (u.name,u."nameEn") IS DISTINCT FROM (e.name,e."nameEn");
+UPDATE "HiringRequest" SET "positionTitle"="positionTitle"
+ WHERE status NOT IN ('CLOSED','CANCELLED','REJECTED','LOCKED');
+UPDATE "Notification" n SET body=v.name,"bodyEn"=v."nameEn" FROM soul_sync.inbox v
+ WHERE v.id=n.id AND NOT n.read AND (n.body,n."bodyEn") IS DISTINCT FROM (v.name,v."nameEn");
+
+DO $$
+DECLARE entity text;
+BEGIN
+  FOREACH entity IN ARRAY ARRAY['Employee','User','Position','Department','Team','HiringRequest',
+    'RequestApproval','Candidate','Interview','Offer','JobDescription','OnboardingRecord','OnboardingItem',
+    'OffboardingRequest','OffboardingItem','Announcement','OrgDocument','EmployeeDocument','WorkReport',
+    'PayrollPeriod','PayrollRow','FirstReview','SkillRating','Competency','SkillRequirement','CareerTarget',
+    'LearningPlan','Connector','MessageTemplate','StatusDefinition','ProcessEvidence','MaturityAction'] LOOP
+    EXECUTE format('CREATE OR REPLACE TRIGGER soul_changed AFTER INSERT OR UPDATE OR DELETE ON %I
+      FOR EACH ROW EXECUTE FUNCTION soul_sync.changed()',entity);
+  END LOOP;
+END $$;
+COMMIT;

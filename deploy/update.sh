@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 umask 077
 release="$(cd "$(dirname "$0")/.." && pwd -P)"
+grep -qx -- '-- SOUL_LIVE_SYNC_V1' "$release/prisma/events.sql"
 project=/root/files2/soul
 cd "$project"
 [[ "$release" != "$(pwd -P)" && -s .env && -f docker-compose.yml && -s Dockerfile ]] || { echo "Extract to a separate directory and keep the existing installation."; exit 1; }
@@ -27,7 +28,7 @@ swapon --show
 df -h .
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade synchronizes linked labels, adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"
@@ -49,10 +50,11 @@ python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
 [[ "$(fingerprint)" == "$before" && "$(docker inspect soul-web --format '{{.Image}}')" == "$old" ]] || { echo "Source or active version changed. Stopped."; exit 1; }
 [[ "$(docker compose ps -q ai)" == "$ai_container" && "$(docker inspect "$ai_container" --format '{{.Image}}')" == "$old_ai" ]]
-# Additive DDL, with no reset, seed or migration of existing rows.
+# Add schema and reconcile linked display labels without reseeding.
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/growth.sql"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/skills.sql"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/ai-core.sql"
+sed -n '/^-- SOUL_LIVE_SYNC_V1/,$p' "$release/prisma/events.sql" | docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 docker image tag "$old_ai" "soul-ai:before-$stamp"
 docker image tag "$old" "soul-web:before-$stamp"
 echo "Rollback command: bash $backup/rollback.sh"
