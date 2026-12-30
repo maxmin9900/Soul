@@ -3,92 +3,129 @@
 import { useEffect, useRef } from "react";
 
 const tau = 2 * Math.PI;
-const random = () => Math.random() - 0.5;
+const extent = 360;
+const cycle = 9;
+const random = () => Math.random() - .5;
 
-// A glowing sprite is shared by the shell and the individual letter particles.
-function glow() {
-  const sprite = document.createElement("canvas");
-  sprite.width = sprite.height = 32;
-  const ctx = sprite.getContext("2d")!;
-  const light = ctx.createRadialGradient(16,16,0,16,16,16);
-  light.addColorStop(0,"#e5fff9");
-  light.addColorStop(.22,"#8affea");
-  light.addColorStop(.48,"#39f6da4d");
-  light.addColorStop(1,"#11d7bd00");
-  ctx.fillStyle = light;
-  ctx.fillRect(0,0,32,32);
-  return sprite;
+function ease(t:number) {
+  const k = Math.max(0,Math.min(1,t));
+  return k*k*(3-2*k);
 }
 
-function word() {
+// Soft foreground bokeh and in-focus pinpoints share the same palette.
+function sprite(blur:boolean) {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 48;
+  const ctx = tile.getContext("2d")!;
+  const light = ctx.createRadialGradient(24,24,0,24,24,24);
+  light.addColorStop(0,blur?"#adffea90":"#eaffff");
+  light.addColorStop(.16,blur?"#74ffdb62":"#adffe0dd");
+  light.addColorStop(.36,"#56ffce48");
+  light.addColorStop(1,"#0fdba100");
+  ctx.fillStyle=light;
+  ctx.fillRect(0,0,48,48);
+  return tile;
+}
+
+function particles() {
   const mask = document.createElement("canvas");
-  mask.width = 400;
-  mask.height = 120;
-  const ctx = mask.getContext("2d")!;
-  ctx.font = "bold 136px Arial, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SOUL",200,108,386);
-  const pixels = ctx.getImageData(0,0,400,120).data;
-  const points = [];
-  for (let i=0; i<48000; i++) {
-    if(pixels[4*i+3]>128 && Math.random()<.135)
-      points.push({x:(i%400-200)*.62,y:(Math.floor(i/400)-60)*.62,
-        a:random()*tau, r:Math.random()*108, phase:random()*tau});
-  }
-  return points;
+  mask.width=560;
+  mask.height=180;
+  const ctx=mask.getContext("2d")!;
+  ctx.font="bold 208px Arial, sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("SOUL",280,164,540);
+  const pixels=ctx.getImageData(0,0,560,180).data;
+  const ink:number[]=[];
+  for(let i=0;i<pixels.length/4;i++) if(pixels[i*4+3]>128) ink.push(i);
+
+  return Array.from({length:7200},(_,i)=>{
+    const glyph=i>=5200;
+    const index=ink[Math.floor(Math.random()*ink.length)];
+    const v=random()*2;
+    const radius=208+random()*14;
+    return {
+      glyph,
+      x:glyph?(index%560-280)*.52:0,
+      y:glyph?(Math.floor(index/560)-90)*.63:0,
+      latitude:v*radius, ring:radius*Math.sqrt(1-v*v),
+      azimuth:tau*random(), phase:tau*random(), delay:Math.random(),
+      speed:.17+random()*.038, brightness:.38+.62*Math.random(),
+      depth:Math.random(), size:3.6+Math.random()*5.2
+    };
+  });
 }
 
-export function SoulOrb() {
-  const ref = useRef<HTMLCanvasElement>(null);
+export function SoulOrb(){
+  const ref=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
-    const canvas = ref.current!;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const stars = Array.from({length:4200},()=>{
-      const y=2*random(), radius=184+random()*13;
-      return {y:y*radius, ring:Math.sqrt(1-y*y)*radius, angle:random()*tau, size:2+Math.random()*5};
-    });
-    const letters=word(), sprite=glow();
+    const canvas=ref.current!;
+    const ctx=canvas.getContext("2d");
+    if(!ctx) return;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    const points=particles(), dot=sprite(false), haze=sprite(true);
+    const bloom=ctx.createRadialGradient(0,0,0,0,0,210);
+    bloom.addColorStop(0,"#2dffc72e");
+    bloom.addColorStop(.5,"#12deb514");
+    bloom.addColorStop(1,"#00ad8a00");
+
+    function paint(c:CanvasRenderingContext2D, t:number) {
+      const beat=t%cycle;
+      const tilt=.21*Math.sin(t*.68), ct=Math.cos(tilt), st=Math.sin(tilt);
+      const hold=ease((beat-1.55)/2.1)*(1-ease((beat-6.3)/1.65));
+      c.clearRect(-extent,-extent,extent*2,extent*2);
+      c.globalAlpha=.15+.85*hold;
+      c.fillStyle=bloom;
+      c.fillRect(-210,-210,420,420);
+      for(const p of points) {
+        // Start inside the cloud. Different depths arrive at the shell in waves.
+        const gather=ease((beat-.65*p.delay)/2.45);
+        const leave=ease((beat-6.95-.56*p.delay)/1.47);
+        const loose=1-gather+leave;
+        const focus=1-loose;
+        const lock=p.glyph?ease((beat-1.63-.88*p.delay)/1.57)*
+          (1-ease((beat-6.07-.6*p.delay)/1.27)):0;
+        const a=p.azimuth+p.speed*t+loose*(p.depth-.5)*1.9;
+        const z=p.ring*Math.sin(a);
+        const depth=(z*ct+p.latitude*st)/215;
+        const scale=1+loose*loose*(1.6+p.depth*4.7);
+        const x=p.ring*Math.cos(a)*scale;
+        const y=(p.latitude*ct-z*st)*scale;
+        const ripple=Math.sin(p.phase+t*1.9);
+        const jitter=2.6+2.4*(1-p.brightness);
+        const px=x*(1-lock)+(p.x+Math.cos(p.phase+t*2.2)*jitter)*lock;
+        const py=y*(1-lock)+(p.y+ripple*jitter)*lock;
+        const edge=Math.max(Math.abs(px),Math.abs(py));
+        if(edge>=extent) continue;
+        const light=(.44+.21*depth+.15*ripple)*(1-lock)+(.92+.08*ripple)*lock;
+        const alpha=light*p.brightness*(.35+.65*focus)*ease((extent-edge)/85);
+        const diameter=p.size*(1+.21*depth+.24*lock+loose*loose*p.depth*3);
+        c.globalAlpha=alpha;
+        c.drawImage(loose>.32 || (depth<-.65 && lock<.5)?haze:dot,
+          px-diameter/2,py-diameter/2,diameter,diameter);
+      }
+    }
     let frame=0, last=0, time=0, visible=false;
-    const paint = () => {
-      ctx.clearRect(-210,-210,420,420);
-      for (const p of stars) {
-        const a=p.angle+time*.19;
-        const z=p.ring*Math.sin(a)/190;
-        const d=p.size*(1+z*.23);
-        ctx.globalAlpha=.38+.19*z+.14*Math.cos(p.y+time*2);
-        ctx.drawImage(sprite,p.ring*Math.cos(a)-d/2,p.y-d/2,d,d);
-      }
-      // Hold the mark in focus, dissolve into a swirling core, then re-form it.
-      const burst = Math.max(0,-Math.cos(time*tau/6.8))**3;
-      for(const p of letters){
-        const a=p.a+time*.44, mix=burst*(.9+.1*Math.sin(p.phase));
-        const x=p.x*(1-mix)+mix*p.r*Math.cos(a)+1.4*Math.cos(time*3+p.phase);
-        const y=p.y*(1-mix)+mix*p.r*Math.sin(a)+1.4*Math.sin(time*2+p.phase);
-        const d=5.7+1.5*Math.sin(time*3+p.phase);
-        ctx.globalAlpha=.78+.21*Math.cos(p.phase+time*1.7);
-        ctx.drawImage(sprite,x-d/2,y-d/2,d,d);
-      }
-    };
     function tick(now:number) {
-      if(now-last>=32) {
-        time+=Math.min(now-last,80)/1000;
+      if(now-last>=1000/60-1){
+        if(last) time+=(now-last)/1000;
         last=now;
-        paint();
+        paint(ctx!,time);
       }
       frame=requestAnimationFrame(tick);
     }
     function refresh(){
       cancelAnimationFrame(frame);
-      if(reduced.matches) time=0;
-      paint();
-      if(visible && !document.hidden && !reduced.matches) frame=requestAnimationFrame(tick);
+      last=0;
+      if(!visible || document.hidden) return;
+      paint(ctx!,reduced.matches?5:time);
+      if(!reduced.matches) frame=requestAnimationFrame(tick);
     }
     const size=new ResizeObserver(()=>{
       const w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2));
       canvas.width=canvas.height=w;
-      ctx.setTransform(w/420,0,0,w/420,w/2,w/2);
+      const ratio=w/(extent*2);
+      ctx.setTransform(ratio,0,0,ratio,w/2,w/2);
       ctx.globalCompositeOperation="lighter";
       refresh();
     });
@@ -105,5 +142,5 @@ export function SoulOrb() {
       reduced.removeEventListener("change",refresh);
     };
   },[]);
-  return <canvas ref={ref} className="soul-orb" role="img" aria-label="Soul" width="420" height="420">SOUL</canvas>;
+  return <div className="orb-stage"><canvas ref={ref} className="soul-orb" role="img" aria-label="Soul" width="720" height="720">SOUL</canvas></div>;
 }

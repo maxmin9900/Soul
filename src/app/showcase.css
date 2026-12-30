@@ -34,7 +34,7 @@
 .showcase .soft:hover,.public-header:not(.floating) .cta:hover{background:#302a68;color:var(--ink)}
  .splash{
   padding:84px 25px 100px;
-  background:radial-gradient(ellipse 45% 360px at 50% 8%,#09525768,transparent),radial-gradient(ellipse 56% 31% at 50% 79%,#5037c68a,transparent);
+  background:linear-gradient(180deg,#25c79d 0,#008371 100px,#002d26 245px,#000b0e 438px,transparent 620px),radial-gradient(ellipse 56% 31% at 50% 79%,#5037c68a,transparent);
   color:white;text-align:center;overflow:hidden
 }
 .intro h1{font-size:clamp(36px,3.65vw,58px);letter-spacing:-.02em}
@@ -150,10 +150,21 @@ html[lang=fa] .intro h1{line-height:1.47;letter-spacing:normal}
 .guide-dialog>div{padding:22px}
 }
 .intro{position:relative}
+.orb-stage {
+  width:clamp(245px,min(55svh,64vw),480px); aspect-ratio:1;
+  position:relative; margin:auto; pointer-events:none;
+}
 .soul-orb {
-  display:block; width:clamp(224px,min(39vh,55vw),426px); height:auto;
-  margin:auto; pointer-events:none;
-  background:radial-gradient(circle,#0cd4c621,transparent 69%);
+  display:block; position:absolute; width:153%; height:auto;
+  left:50%; top:50%; transform:translate(-50%,-50%);
+}
+.intro::before {
+  content:"";position:absolute;inset:-100px -30px 0;pointer-events:none;
+  background:linear-gradient(#01091515 1px,transparent 1px),linear-gradient(90deg,#01091515 1px,transparent 1px);
+  background-size:40px 40px;mask-image:linear-gradient(black,transparent 55%);
+}
+@media(max-width:650px){
+  .showcase .splash{background:linear-gradient(#27c89f,#006154 110px,#001916 240px,transparent 400px),radial-gradient(ellipse at 50% 85%,#37217d,transparent 45%)}
 }
 .orbit-label {
   display:inline-flex;align-items:center;gap:9px;padding:6px 13px;margin:8px 0 14px;
