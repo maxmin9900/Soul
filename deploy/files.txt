@@ -98,3 +98,11 @@ src/components/ess/ess-workspace.tsx
 src/components/ui/date-field.tsx
 src/app/globals.css
 src/lib/validation.ts
+src/app/(app)/settings/page.tsx
+src/app/layout.tsx
+src/app/showcase.css
+src/app/soul.css
+src/components/experience/brand.tsx
+src/components/experience/orb.tsx
+src/components/experience/showcase.tsx
+src/components/org/org-nodes.tsx

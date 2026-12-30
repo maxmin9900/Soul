@@ -1,7 +1,7 @@
 @import "tailwindcss" source("..");
 
-/* ═══════════════ Soul Design System — Figma v2 ═══════════════
-   Light is the default. Keep the saved dark preference across visits.
+/* ═══════════════ Soul Design System — Orbit ═══════════════
+   Dark is the default. Keep the saved dark preference across visits.
    Every colour is a token so both themes stay in step.                */
 
 @theme inline {
@@ -18,24 +18,24 @@
 }
 
 :root {
-  --soul-bg: #20151f;
-  --soul-elevated: #291a26;
-  --soul-card: #31212d;
-  --soul-card-hover: #402735;
-  --soul-sidebar: #0e1119;
+  --soul-bg: #060812;
+  --soul-elevated: #101324;
+  --soul-card: #0e1120;
+  --soul-card-hover: #181c31;
+  --soul-sidebar: #090b16;
   --soul-surface: rgba(255, 255, 255, 0.04);
   --soul-surface-hover: rgba(255, 255, 255, 0.07);
 
-  --soul-primary: #e8164f;
-  --soul-primary-hover: #ff829c;
-  --soul-primary-subtle: rgba(232, 22, 79, 0.15);
+  --soul-primary: #998aff;
+  --soul-primary-hover: #c5bdff;
+  --soul-primary-subtle: rgba(133, 117, 255, 0.15);
 
   --soul-border: rgba(255, 255, 255, 0.07);
   --soul-border-strong: rgba(255, 255, 255, 0.13);
 
-  --soul-text: #fff7fb;
-  --soul-text-secondary: #e2d3dd;
-  --soul-text-muted: #bdaeb9;
+  --soul-text: #f6f7ff;
+  --soul-text-secondary: #c0c5da;
+  --soul-text-muted: #999fbb;
 
   --soul-filled: #10b981;
   --soul-filled-bg: rgba(16, 185, 129, 0.12);
@@ -47,34 +47,34 @@
   --soul-success: #10b981;
   --soul-error: #ef4444;
   --soul-warning: #f59e0b;
-  --soul-info: #e8164f;
+  --soul-info: #998aff;
   --soul-ai: #8b5cf6;
 
-  --soul-radius: 6px;
-  --soul-radius-lg: 9px;
+  --soul-radius: 8px;
+  --soul-radius-lg: 14px;
   --soul-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   --soul-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .soul-light {
-  --soul-bg: #f6f6f7;
+  --soul-bg: #f3f4fc;
   --soul-elevated: #ffffff;
   --soul-card: #ffffff;
-  --soul-card-hover: #fffbfb;
-  --soul-sidebar: #f0f0f5;
+  --soul-card-hover: #f8f8ff;
+  --soul-sidebar: #edeffa;
   --soul-surface: rgba(0, 0, 0, 0.03);
   --soul-surface-hover: rgba(0, 0, 0, 0.06);
 
-  --soul-primary: #e8164f;
-  --soul-primary-hover: #ad0d42;
-  --soul-primary-subtle: rgba(232, 22, 79, 0.1);
+  --soul-primary-hover: #4637bd;
+  --soul-primary-subtle: rgba(133, 117, 255, 0.1);
 
   --soul-border: rgba(0, 0, 0, 0.07);
   --soul-border-strong: rgba(0, 0, 0, 0.13);
 
-  --soul-text: #20151f;
-  --soul-text-secondary: #625962;
-  --soul-text-muted: #756c75;
+  --soul-primary: #5843cb;
+  --soul-text: #11152b;
+  --soul-text-secondary: #4d526d;
+  --soul-text-muted: #656b85;
 
   --soul-filled: #059669;
   --soul-filled-bg: rgba(5, 150, 105, 0.1);
@@ -302,7 +302,7 @@ body {
 }
 
 .badge-active {
-  background: rgba(232, 22, 79, 0.14);
+  background: rgba(133, 117, 255, 0.14);
   color: #60a5fa;
 }
 

@@ -186,7 +186,8 @@
   ],
   "src/app/(app)/skills/skills.css": [
     null,
-    "62a2dca54e8d101b06d63b62472914ccfe7ccfc601e4ffc815fac54d9fe3b7d5"
+    "62a2dca54e8d101b06d63b62472914ccfe7ccfc601e4ffc815fac54d9fe3b7d5",
+    "64f7592d07654ce7076894bc0b66094ee8bfbaf449cb1bdeb33d4c129345e8e2"
   ],
   "src/app/api/skills/route.ts": [
     null,
@@ -386,7 +387,8 @@
   ],
   "src/app/(app)/analytics/people.css": [
     null,
-    "37210ce5193015ac329d98b297814eec81e0bf38be867160a9738a3e8e4e76a1"
+    "37210ce5193015ac329d98b297814eec81e0bf38be867160a9738a3e8e4e76a1",
+    "a116b8107a6693d9f50edfd382d935f2978847bd28ad5fe8ddeaaaec3a25d5f3"
   ],
   "src/app/(app)/reports/page.tsx": [
     "3cc6c195488eec241ea1ddf0e1bcf6fc1de25852bd39c336b4ab6ded7ac8bc51",
@@ -495,10 +497,43 @@
   ],
   "src/app/globals.css": [
     "7f9f40a839bc25489104aeaae8564ab92f26b5a92c5dc938f4c006842d6dcc63",
-    "47a2d11e31dd8a8a11435fc41c22242e18875b3651224647d877e1959e1b0d59"
+    "47a2d11e31dd8a8a11435fc41c22242e18875b3651224647d877e1959e1b0d59",
+    "1f6a6bc186b9d93e05006302ca631d0b82967e109161954736d2cfab18a362ab"
   ],
   "src/lib/validation.ts": [
     "7e9b7fee03337bf625c648b05abf8d0b1a9fc3b22564a78c06a76eef13860b81",
     "dd7ac0e3d28327486912171c21dbcc6a382bdbb9a439f7bf378ad63665f7df7b"
+  ],
+  "src/app/(app)/settings/page.tsx": [
+    "893706aea6600113ea9f86e54857ecef3ece007cfd1beb3d2cbbbf0cb74c2a4c",
+    "b74e5859f7f21719a6ba6cac56f9102ecde046490a34d455db0f61925c8b218b"
+  ],
+  "src/app/layout.tsx": [
+    "c550972aba740845194a3acb1bdf7f8c574fc249f1bb3ac625920a6f33f26a22",
+    "6b5abd0dfd7467cc1f91a3c5752c51dc77421e65fad7ae0b0b08205cdc9a7f25"
+  ],
+  "src/app/showcase.css": [
+    "70953c9dc68d7a5e082484323950f4958ff13f48282304def897f94e3e5f9c17",
+    "f3c660ecbf242d8c270cd40da3e76cde4e9b1d9652bacd027454bcbabfa69791"
+  ],
+  "src/app/soul.css": [
+    "a5f1b3f92c8b6d3edf17bc8a7d96dd6e4b15212370557aabdfd3bc8f38b39115",
+    "af555980336a137c121520a9bf74616b284a947f2b883f082548ba9883b82bb6"
+  ],
+  "src/components/experience/brand.tsx": [
+    "2c39bbea814d5249aee0938cf986dc49912940b91f1c88e848664d6951b19083",
+    "d89c279827185644a944075343ab34fde70ae65d4dcbb6a8e8e0de1dfc415c5a"
+  ],
+  "src/components/experience/orb.tsx": [
+    null,
+    "643eaa9b042621b1b38bc72676525aa83ed15776e889c10a7d01d6b0ffe65663"
+  ],
+  "src/components/experience/showcase.tsx": [
+    "35f3330aca68a677277616c639b79deb267bf783d841f7b1842a5032e0672b1c",
+    "ca63a783e06e2c40d335c21ac098203d3240cbdc99782a977c24ec67b195e4c2"
+  ],
+  "src/components/org/org-nodes.tsx": [
+    "e474274b671b9dab9b411a64080c0420f0f7b027253a6bd7aa92066ae9fe7b7d",
+    "5494481c3f8152f95d1eafc3d39dee3d6dc571628d31412c96230ccf77418df3"
   ]
 }

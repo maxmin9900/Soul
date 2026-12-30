@@ -122,7 +122,7 @@ export function CeoCard({ ceo, onOpen }: { ceo: OrgPosition; onOpen: (p: OrgPosi
       className="flex items-center gap-3 px-4 py-3 rounded-xl text-start transition-transform hover:-translate-y-0.5"
       style={{
         width: NODE_WIDTH,
-        background: "linear-gradient(120deg, #83143d 0%, #c81048 100%)",
+        background: "linear-gradient(120deg, #352e80 0%, #674edf 100%)",
         boxShadow: "0 8px 30px -10px rgba(131,20,61,0.35)",
       }}
     >

@@ -17,7 +17,7 @@
 .sk-wrap button{cursor:pointer;font-weight:600}
 .sk-wrap button:disabled{opacity:.55;cursor:default}
 .sk-wrap button:hover{border-color:var(--soul-primary)}
-.sk-wrap button[aria-pressed=true],.sk-wrap form button{background:var(--soul-primary);color:white}
+.sk-wrap button[aria-pressed=true],.sk-wrap form button{background:#5542bf;color:white}
 .sk-wrap a{text-decoration:underline;text-underline-offset:4px}
 .sk-wrap progress{accent-color:var(--soul-primary)}
 .sk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px}

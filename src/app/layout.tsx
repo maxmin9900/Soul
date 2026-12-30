@@ -19,7 +19,7 @@ const THEME_COOKIE = "soul_theme";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const jar = await cookies();
-  const theme = jar.get(THEME_COOKIE)?.value === "dark" ? "dark" : "light";
+  const theme = jar.get(THEME_COOKIE)?.value === "light" ? "light" : "dark";
 
   return (
     <html

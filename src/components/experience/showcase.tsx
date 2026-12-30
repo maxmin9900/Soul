@@ -1,5 +1,6 @@
 "use client";
 
+import {SoulOrb} from "./orb";
 import Link from "next/link";
 import {useEffect, useRef, useState} from "react";
 import {ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, CreditCard, FileText, Globe2, Grid3X3, House, Menu, Network, Search, Settings, Sparkles, Users, X, ChartNoAxesCombined, CircleUserRound} from "lucide-react";
@@ -80,10 +81,10 @@ export function Showcase({locale}:{locale:Locale}) {
     <main>
       <section className="splash">
         <div className="intro">
-          <button type="button" className="bubble question-a" onClick={()=>{setActive(1);openTour();}}><Sparkles size={16}/>{l("مراحل جذب چیه؟","How does hiring work?")}</button>
-          <button type="button" className="bubble question-b" onClick={()=>{setActive(3);openTour();}}><Sparkles size={16}/>{l("فیش حقوقی من کجاست؟","Where’s my payslip?")}</button>
-          <h1>{l("یک پلتفرم برای کارکنان،","One platform for your people,")}<br/>{l("استخدام و پرداخت‌ها","hiring, and payroll")}</h1>
-          <p>{l("از اولین درخواست جذب تا اولین فیش حقوقی، همهٔ مراحل را در سول دنبال کنید.","Follow the entire employee journey in Soul, from the first hiring request to the first payslip.")}</p>
+          <SoulOrb/>
+          <a className="orbit-label" href="#platform"><Sparkles size={15}/>{l("منابع انسانی با هوش مصنوعی","AI for human resources")}</a>
+          <h1>{l("از جذب تا رشد،","Hire great people.")}<br/>{l("همراه تیم شما","Help them grow.")}</h1>
+          <p>{l("در سول نیرو جذب کنید، عملکرد هر نفر را بسنجید و با کمک هوش مصنوعی برای رشدش برنامه بریزید.","Bring hiring, performance reviews and AI-assisted development plans together in Soul.")}</p>
           <div className="hero-ctas"><Link className="cta" href="/login">{l("ورود به سول","Log in to Soul")}</Link><button className="cta soft" onClick={openTour}>{tour}</button></div>
         </div>
         <div className="app-sample" aria-hidden="true">

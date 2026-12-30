@@ -14,6 +14,6 @@ export default async function SettingsPage() {
     approvalRoles: [], departments: [], employeeCount: 0,
   };
   const jar = await cookies();
-  const theme = jar.get("soul_theme")?.value === "dark" ? "dark" : "light";
+  const theme = jar.get("soul_theme")?.value === "light" ? "light" : "dark";
   return <SettingsWorkspace board={board} theme={theme} canManage={canManage} />;
 }
