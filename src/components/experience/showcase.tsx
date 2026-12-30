@@ -1,5 +1,6 @@
 "use client";
 
+import {Journey,AssistantDemo,Insights} from "./stories";
 import {SoulOrb} from "./orb";
 import Link from "next/link";
 import {useEffect, useRef, useState} from "react";
@@ -31,36 +32,16 @@ export function Showcase({locale}:{locale:Locale}) {
   },[]);
   useEffect(()=>{
     const root=content.current;
-    if (!root || !("IntersectionObserver" in window) || !Element.prototype.animate) return;
-    const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-    const running=new Set<Animation>();
+    if (!root || !("IntersectionObserver" in window)) return;
     const observer=new IntersectionObserver(entries=>{
       for(const {target,isIntersecting} of entries){
         if (!isIntersecting) continue;
         observer.unobserve(target);
-        if (reduce.matches || target.contains(document.activeElement)) continue;
-        const sample=target.classList.contains("app-sample");
-        const motion=target.animate([
-          {opacity:0.22,transform:sample?"perspective(900px) translateY(32px) rotateX(6deg) scale(.96)":"translateY(22px)"},
-          {opacity:1,transform:"none"}
-        ],{duration:sample?800:500,easing:"cubic-bezier(.18,.76,.26,1)"});
-        running.add(motion);
-        motion.onfinish=()=>running.delete(motion);
+        target.classList.add("story-visible");
       }
-    },{threshold:0.06});
-    const stop=()=>{
-      observer.disconnect();
-      running.forEach(motion=>motion.cancel());
-      running.clear();
-    };
-    const sync=()=>{
-      stop();
-      if(!reduce.matches) root.querySelectorAll(".app-sample,.explore h2,.explore-tabs,#about > *,#questions h2,details")
-        .forEach(node=>observer.observe(node));
-    };
-    sync();
-    reduce.addEventListener("change",sync);
-    return ()=>{stop();reduce.removeEventListener("change",sync);};
+    },{threshold:0.05});
+    root.querySelectorAll("[data-reveal]").forEach(node=>observer.observe(node));
+    return ()=>observer.disconnect();
   },[]);
   const modules=[
     {title:l("سازمان","Core HR"),icon:Network,lead:l("ساختار و کارکنان","People and structure"),copy:l("از چارت سازمانی شروع کنید. اعضای هر تیم، مدیر مستقیم و جایگاه‌های خالی را ببینید و برای جایگاه موردنظر درخواست جذب بسازید.","Explore departments, teams, reporting lines and open positions. Start a hiring request from a vacancy."),items:[l("چارت سازمانی","Org chart"),l("تیم‌ها و جایگاه‌ها","Teams and positions"),l("پرونده کارکنان","Employee records")]},
@@ -92,6 +73,7 @@ export function Showcase({locale}:{locale:Locale}) {
         <a href="#" onClick={close} aria-label="Soul"><SoulMark/></a>
         <nav className="public-nav">
           {menus.map((m,i)=><button type="button" key={m} aria-expanded={menu===i} onClick={()=>setMenu(menu===i?-1:i)}>{m}<ChevronDown size={14}/></button>)}
+          <a onClick={close} href="#journey">{l("مسیر رشد","Journey")}</a>
           <a onClick={close} href="#about">{l("درباره سول","About Soul")}</a>
           <a onClick={close} href="#questions">{l("پرسش‌های متداول","FAQ")}</a>
         </nav>
@@ -121,7 +103,7 @@ export function Showcase({locale}:{locale:Locale}) {
           <p>{l("در سول نیرو جذب کنید، عملکرد هر نفر را بسنجید و با کمک هوش مصنوعی برای رشدش برنامه بریزید.","Bring hiring, performance reviews and AI-assisted development plans together in Soul.")}</p>
           <div className="hero-ctas"><Link className="cta" href="/login">{l("ورود به سول","Log in to Soul")}</Link><button className="cta soft" onClick={openTour}>{tour}</button></div>
         </div>
-        <div className="app-sample" aria-hidden="true">
+        <div data-reveal="sample" className="app-sample" aria-hidden="true">
           <div className="sample-bar"><Grid3X3 size={15}/><SoulMark/><span><Search size={12}/>{l("جست‌وجوی افراد و جایگاه‌ها…","Search for people or positions…")}</span><Bell size={14}/><Sparkles size={16}/> Soul</div>
           <div className="sample-body"><div>{[House,Network,Users,ClipboardList,FileText,CreditCard,Settings].map((Icon,i)=><Icon size={16} key={i}/>)}</div>
             <div className="sample-content"><div className="welcome-strip"><Ribbon/><h2>{l("سلام سارا","Hi Sara,")}<br/>{l("خوش اومدی","glad you’re here")} 👋</h2></div>
@@ -131,17 +113,20 @@ export function Showcase({locale}:{locale:Locale}) {
           <div className="sample-bot"><b><Sparkles size={16}/>{modules[5].title}</b><p>{l("فیش حقوقی‌ام کجاست؟","Where can I see my payslip?")}</p><div>{l("در فضای شخصی، تب «تاریخچه دریافتی» را باز کن.","Open Self-Service and select Payment history.")}</div><span>{l("تاریخچه دریافتی","Payment history")} <ArrowRight size={16}/></span></div>
         </div>
       </section>
+      <Journey fa={fa}/>
       <section id="platform" className="explore">
-        <h2>{l("سول برای تیم شما چه کار می‌کند؟","Explore the Soul platform")}</h2>
-        <div className="explore-tabs">{modules.map((m,i)=><button key={i} aria-pressed={i===active} onClick={()=>setActive(i)}>{m.title}</button>)}</div>
+        <h2 data-reveal="side">{l("سول برای تیم شما چه کار می‌کند؟","Explore the Soul platform")}</h2>
+        <div data-reveal="line" className="explore-tabs">{modules.map((m,i)=><button key={i} aria-pressed={i===active} onClick={()=>setActive(i)}>{m.title}</button>)}</div>
         <article key={active}><div><h3>{section.lead}</h3><p>{section.copy}</p><button className="cta" onClick={openTour}>{tour}<ArrowRight size={16}/></button></div>
           <ul>{section.items.map(item=><li key={item}><CheckCircle2 size={20}/>{item}</li>)}</ul>
         </article>
       </section>
-      <section id="about"><h2>{l("درباره سول","About Soul")}</h2><p>{l("سول محیط کاری مشترک تیم منابع انسانی، مدیران و کارکنان است. هر نفر با سطح دسترسی خودش به اطلاعات، وظایف و گزارش‌ها دسترسی دارد. می‌توانید در هر مرحله زبان محیط را بین فارسی و انگلیسی تغییر دهید.","Soul brings HR teams, managers and employees into one workspace. People see the records, tasks and reports available to their role. Switch between Persian and English at any time.")}</p></section>
-      <section id="questions"><h2>{l("پرسش‌های متداول","Frequently asked questions")}</h2>{faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>
+      <AssistantDemo fa={fa}/>
+      <Insights fa={fa} onTour={()=>{setActive(4);openTour();}}/>
+      <section id="about"><h2 data-reveal="zoom">{l("درباره سول","About Soul")}</h2><p data-reveal="lift">{l("سول محیط کاری مشترک تیم منابع انسانی، مدیران و کارکنان است. هر نفر با سطح دسترسی خودش به اطلاعات، وظایف و گزارش‌ها دسترسی دارد. می‌توانید در هر مرحله زبان محیط را بین فارسی و انگلیسی تغییر دهید.","Soul brings HR teams, managers and employees into one workspace. People see the records, tasks and reports available to their role. Switch between Persian and English at any time.")}</p></section>
+      <section id="questions"><h2 data-reveal="line">{l("پرسش‌های متداول","Frequently asked questions")}</h2>{faq.map(([q,a])=><details data-reveal="fold" key={q}><summary>{q}<ChevronDown/></summary><p>{a}</p></details>)}</section>
     </main>
-    <footer><SoulMark/><a href="#platform">{menus[0]}</a><a href="#questions">{l("راهنما","Help")}</a><Link href="/login">{login}</Link></footer>
+    <footer><SoulMark/><a href="#assistant">{modules[5].title}</a><a href="#insights">{modules[4].title}</a><a href="#platform">{menus[0]}</a><a href="#questions">{l("راهنما","Help")}</a><Link href="/login">{login}</Link></footer>
     <dialog ref={demo} className="guide-dialog" onClick={e=>{if(e.target===demo.current)demo.current.close();}} aria-label={tour}>
       <div><button className="exit-demo" aria-label={l("بستن","Close")} onClick={()=>demo.current?.close()}><X/></button>
       <div className="guide-progress">{modules.map(({title,icon:Icon},i)=><button title={title} aria-label={title} aria-pressed={i===active} key={i} onClick={()=>setActive(i)}><Icon size={19}/></button>)}</div>
