@@ -369,3 +369,62 @@ BEGIN
   END LOOP;
 END $$;
 COMMIT;
+-- SOUL_ATS_07
+BEGIN;
+SET LOCAL lock_timeout='8s';
+-- Internal tables live outside Prisma's managed public schema.
+CREATE TABLE IF NOT EXISTS soul_sync.person(
+ id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+ email text NOT NULL UNIQUE, name text NOT NULL, phone text NOT NULL DEFAULT '',
+ created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS person_phone ON soul_sync.person(phone);
+CREATE TABLE IF NOT EXISTS soul_sync.cv(
+ id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+ person text REFERENCES soul_sync.person,
+ target text REFERENCES "HiringRequest"(id) ON DELETE SET NULL,
+ actor text, filename text NOT NULL, ext text NOT NULL, digest text UNIQUE,
+ payload bytea, content text NOT NULL DEFAULT '', fields jsonb NOT NULL DEFAULT '{}',
+ state text NOT NULL CHECK(state IN ('queued','working','review','failed','ready')),
+ lease timestamptz, attempts int NOT NULL DEFAULT 0, created timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS cv_person ON soul_sync.cv(person,created DESC);
+CREATE INDEX IF NOT EXISTS cv_state ON soul_sync.cv(state,created);
+CREATE TABLE IF NOT EXISTS soul_sync.application(
+ candidate text PRIMARY KEY REFERENCES "Candidate"(id) ON DELETE CASCADE,
+ cv text NOT NULL REFERENCES soul_sync.cv
+);
+CREATE INDEX IF NOT EXISTS application_cv ON soul_sync.application(cv);
+-- Preserve existing applications and versions on edit. No matching by name.
+CREATE OR REPLACE FUNCTION soul_sync.capture(c "Candidate", chosen text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE p text; v text; mail text:=lower(trim(c.email)); tel text:=right(regexp_replace(coalesce(c.phone,''),'[^0-9]','','g'),10);
+BEGIN
+ IF chosen IS NOT NULL AND chosen<>'' THEN
+  SELECT x.id INTO STRICT v FROM soul_sync.cv x JOIN soul_sync.person a ON a.id=x.person
+    WHERE x.id=chosen AND a.email=mail AND x.state='ready';
+ ELSE
+  INSERT INTO soul_sync.person(email,name,phone) VALUES(mail,c.name,tel)
+    ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id INTO p;
+  INSERT INTO soul_sync.cv(person,filename,ext,content,fields,state,created)
+    VALUES(p,'Manual','txt',coalesce(c."resumeText",''),jsonb_build_object('name',c.name,'email',mail,'phone',c.phone,
+      'skills',c.skills,'education',c.education,'experience',c.experience),'ready',now()) RETURNING id INTO v;
+ END IF;
+ INSERT INTO soul_sync.application(candidate,cv) VALUES(c.id,v)
+   ON CONFLICT(candidate) DO UPDATE SET cv=excluded.cv;
+END $$;
+CREATE OR REPLACE FUNCTION soul_sync.capture_candidate() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ PERFORM soul_sync.capture(NEW,current_setting('soul.cv',true));
+ RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER ats_intake AFTER INSERT OR UPDATE OF name,email,phone,"resumeText" ON "Candidate"
+FOR EACH ROW EXECUTE FUNCTION soul_sync.capture_candidate();
+DO $$
+DECLARE c "Candidate";
+BEGIN
+ FOR c IN SELECT * FROM "Candidate" x WHERE NOT EXISTS(SELECT FROM soul_sync.application a WHERE a.candidate=x.id) ORDER BY x."createdAt"
+ LOOP PERFORM soul_sync.capture(c,NULL); END LOOP;
+END $$;
+CREATE OR REPLACE TRIGGER ats_ready AFTER UPDATE OF state ON soul_sync.cv
+FOR EACH ROW WHEN(NEW.state='ready') EXECUTE FUNCTION soul_sync.changed();
+COMMIT;

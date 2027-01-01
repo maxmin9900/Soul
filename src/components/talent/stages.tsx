@@ -505,7 +505,7 @@ export function Stage2({ request, board, run, pending, canEditJd, canApproveJd, 
 
 /* ═══════════════ Stage 03 — Candidate Hub ═══════════════ */
 
-export function Stage3({ request, board, run, pending, canDecideCandidate, actions }: StageProps) {
+export function Stage3({ request, board, run, pending, myRole, canDecideCandidate, actions }: StageProps) {
   const { t, pick, num, locale } = useLocale();
   const [filter, setFilter] = useState<"ALL" | "RECOMMENDED" | "SELECTED" | "REJECTED">("ALL");
   const [detail, setDetail] = useState<CandidateRow | null>(null);
@@ -555,6 +555,7 @@ export function Stage3({ request, board, run, pending, canDecideCandidate, actio
           </button>
         ))}
         <div className="flex-1" />
+        {["CEO","HR_MANAGER"].includes(myRole) && request.jd?.status==="PUBLISHED" && <a className="text-sm font-bold text-primary" href={"/resumes?job="+encodeURIComponent(request.id)}>{pick("انتخاب از بانک یا بارگذاری رزومه","Import or choose resume")}</a>}
         {canDecideCandidate && request.jd?.status === "PUBLISHED" && <Button size="sm" onClick={() => setAddOpen(true)}>
           <PlusIcon /> {t("add")}
         </Button>}

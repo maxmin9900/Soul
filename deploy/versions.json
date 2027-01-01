@@ -146,7 +146,8 @@
   "src/components/talent/stages.tsx": [
     "6ebbb44dd906d262a00ebe6616e40b1462f065639d7060ca29a69b27070cd3aa",
     "eacf3b5e2f6c6cfa41df9e4d0f2f3313053593a28c25f4fd2721107de4632367",
-    "f3c38e0cc3cb1f5fe4aa0bef399dfb7a2d9001ce4f602f67a7e734902484633d"
+    "f3c38e0cc3cb1f5fe4aa0bef399dfb7a2d9001ce4f602f67a7e734902484633d",
+    "bd4f38f6b2b6e229b5ada1e717777926812b38fc71def8fa28d950f491254fa8"
   ],
   "src/server/actions/talent.ts": [
     "e1c163445841e21cee67c4b1278af31d6bff023d3fa2f38577134d7dc5866c27",
@@ -284,7 +285,8 @@
   ],
   "src/server/ai/resume.ts": [
     "eb850de5d601ec6296384c14cb79f893e9e1df82c25c12e6187bbf3b77779c3f",
-    "34d55fdbb2cdb6b1d08151552f004e47ec1d5369f8c8b2e237d9ee0da7d15bd5"
+    "34d55fdbb2cdb6b1d08151552f004e47ec1d5369f8c8b2e237d9ee0da7d15bd5",
+    "01a9fa663c367ff0947ddc271024b6fc52df06563703f77e930bd34dfa73a9e6"
   ],
   "src/server/ai/coach.ts": [
     null,
@@ -561,7 +563,8 @@
   ],
   "prisma/events.sql": [
     "eb37649fb9fae7800ff3364208efa2ed1adb43fe5df261b008c43cd232003858",
-    "46ee9ce7d3c78000f91119e39c5782657077a185e4536640c134bae58f1a9016"
+    "46ee9ce7d3c78000f91119e39c5782657077a185e4536640c134bae58f1a9016",
+    "877767c4fad76211a3d1a6df417f6a4cc27646d68ce8bd74438b6e1928188997"
   ],
   "src/components/org/org-workspace.tsx": [
     "6962b12d9bea9d52c3c34a8514a2565536d459ca3f8f119e290ba22c6d3df4ea",
@@ -574,5 +577,49 @@
   "src/server/actions/org.ts": [
     "53245edeb99906fc920204651a3046e15088e42c7ae737b8b74a766fdba8be59",
     "82bfbd08154a6cf0e49a1e3473c5f34b4b99ef5b11abbf4c878907b47f64231e"
+  ],
+  "Dockerfile": [
+    "5f7313e487bca79f810642a43d5297135569589f09a3cb9e4e5ff35877ccb963",
+    "30ded7c3774018e31ceb712c8a16e4836accd930e9fe29e6a2227f9d9104bc03"
+  ],
+  "scripts/read-cv.py": [
+    null,
+    "a100d8a7b83ede7533509694d2bc3663f04f7b77e97e483cd88bcacd01a063e4"
+  ],
+  "src/app/(app)/resumes/bank.css": [
+    null,
+    "c2de21fe9d9b87896a0bd21a086fa0b724093dc20ae9a517ba970b791b443e49"
+  ],
+  "src/app/(app)/resumes/bank.tsx": [
+    null,
+    "06b9121252d5e93eec9e66b6c794b7e107f92ab3f64e37ee0ef5f876cd534a88"
+  ],
+  "src/app/(app)/resumes/page.tsx": [
+    null,
+    "3653cd856f6b46172e7cf13d0809817a8c4bb399f265b240635a1f0b1092f688"
+  ],
+  "src/app/api/resumes/route.ts": [
+    null,
+    "f632fec351a9336074aa46d9a83faf000600b6e0ba6d555b3a6e65125367b559"
+  ],
+  "src/components/talent/talent-workspace.tsx": [
+    "6081dce6e4b191a5575f0c8a180769e2bf8de84246922bd513fd781e90ace900",
+    "49b91abfc75384e450f35a92ec8b88a125e0f170ddb615a925b6c33d605cd26e"
+  ],
+  "src/instrumentation.ts": [
+    null,
+    "f9c9d72f4b3f9b6f8d19e3737f8b09fca00ebe55e046bc86f2ca8b9fe7184dca"
+  ],
+  "src/lib/cv.ts": [
+    null,
+    "75d475bb6da2438e69222e2d3a4135686ee61a97f5ca7ccc49b02ac8f6febe35"
+  ],
+  "src/server/cv-bank.ts": [
+    null,
+    "de7700960ee025b41697f5253055348c4d2598147b7bc8ddda682ed86436f29e"
+  ],
+  "src/server/cv-worker.ts": [
+    null,
+    "c6d7b389676f5a1c14aa018af3bbe995597884a10452a3a6584bc51289b9f4d1"
   ]
 }

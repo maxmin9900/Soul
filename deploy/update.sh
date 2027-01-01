@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 umask 077
 release="$(cd "$(dirname "$0")/.." && pwd -P)"
+grep -qx -- '-- SOUL_ATS_07' "$release/prisma/events.sql"
 grep -qx -- '-- SOUL_LIVE_SYNC_V1' "$release/prisma/events.sql"
 project=/root/files2/soul
 cd "$project"
@@ -28,7 +29,7 @@ swapon --show
 df -h .
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade synchronizes linked labels, adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade installs the resume bank, synchronizes linked labels, adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"

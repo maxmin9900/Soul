@@ -1,0 +1,161 @@
+.cvbank {
+  max-width: 1390px;
+  margin: auto;
+  padding: clamp(12px, 2vw, 32px);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.cvbank h1,
+.cvbank h2,
+.cvbank h3 {
+  font-weight: 750;
+}
+.cvbank h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(20px, 3vw, 30px);
+  margin: 14px 0;
+}
+.cvbank h2 {
+  font-size: 18px;
+}
+.cvbank a {
+  color: var(--soul-text);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #9370ff;
+  text-underline-offset: 5px;
+}
+.cvgrid,
+.cvfields {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.75fr) minmax(0, 1.25fr);
+  gap: 18px;
+  align-items: start;
+}
+.cvfields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cvpanel,
+.cvpanel form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cvpanel {
+  background: var(--soul-card);
+  padding: clamp(12px, 1.7vw, 24px);
+  border: 1px solid var(--soul-border);
+  border-radius: 20px;
+  scroll-margin-top: 96px;
+}
+.cvrow,
+.cvitem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cvbank small,
+.cvbank p {
+  display: block;
+  color: var(--soul-text-secondary);
+}
+.cvbank button,
+.cvbank :is(input:not([type="radio"], [type="file"]), textarea, select) {
+  background: var(--soul-surface);
+  border: 1px solid var(--soul-border-strong);
+  padding: 7px 10px;
+  border-radius: 10px;
+  max-width: 100%;
+  color: inherit;
+}
+.cvbank :is(input:not([type="radio"], [type="file"]), textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font: inherit;
+}
+.cvbank .cvrow input {
+  flex: 1;
+}
+.cvbank option {
+  background: var(--soul-card);
+  color: var(--soul-text);
+}
+.cvbank button {
+  cursor: pointer;
+  font-size: 13px;
+}
+.cvbank button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cvbank button:is(:hover, [aria-pressed="true"], [aria-current="true"]),
+.dropcv:focus-within {
+  border-color: #9370ff;
+  background: #9172ff19;
+}
+.cvbank .cvprimary:not(:hover),
+.cvbank .cvprimary:hover {
+  background: #6341d8;
+  color: white;
+  font-weight: 700;
+  padding: 11px;
+}
+.cvitem {
+  text-align: start;
+  width: 100%;
+}
+.cvbank .dropcv,
+.cvempty {
+  display: grid;
+  gap: 7px;
+  place-items: center;
+  text-align: center;
+  padding: 24px 12px;
+}
+.dropcv {
+  border: 1px dashed #8765e7;
+  border-radius: 14px;
+  background: #8968ef0c;
+  cursor: pointer;
+}
+.cvempty {
+  padding: 80px 10%;
+  min-height: 320px;
+}
+.cvbatch {
+  max-height: 160px;
+  overflow: auto;
+}
+.cvbatch button,
+.cvbank fieldset label {
+  display: block;
+  margin: 6px 0;
+}
+.cvbank fieldset,
+.cvbank [role="status"] {
+  background: #99711217;
+  border: 1px solid #d39e3b;
+  padding: 12px;
+  border-radius: 12px;
+}
+@media (max-width: 900px) {
+  .cvgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cvpanel:first-child {
+    max-height: 78dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 550px) {
+  .cvfields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

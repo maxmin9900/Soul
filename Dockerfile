@@ -36,7 +36,7 @@ RUN --mount=type=bind,target=/repo \
     set -eu; mkdir -p /build; trap 'rm -rf /build' EXIT; \
     VERSION=v$(cut -d. -f1,2 /etc/alpine-release); \
     printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/$VERSION/main" "https://dl-cdn.alpinelinux.org/alpine/$VERSION/community" > /build/repositories; \
-    apk --repositories-file /build/repositories add --no-cache libc6-compat openssl tesseract-ocr poppler-utils \
+    apk --repositories-file /build/repositories add --no-cache libc6-compat openssl tesseract-ocr tesseract-ocr-data-eng python3 poppler-utils \
       imagemagick imagemagick-jpeg imagemagick-webp imagemagick-heic libheif-libde265 libheif-dav1d; \
     node /repo/scripts/check-image.cjs; cd /build; \
     cp -R /repo/src /repo/prisma /repo/scripts /repo/public .; \
@@ -46,7 +46,7 @@ RUN --mount=type=bind,target=/repo \
     npm ci --include=dev --include=optional --no-audit --no-fund; \
     NODE_OPTIONS=--max-old-space-size=1024 RAYON_NUM_THREADS=1 npm run build; \
     cp -R .next/standalone /app; cp -R .next/static /app/.next/; cp -R public /app/; mkdir -p /app/.tessdata; gzip -dc public/ocr/fas.traineddata.gz > /app/.tessdata/fas.traineddata; cd /app; \
-    node /repo/scripts/check-image.cjs --ocr; \
+    cp /repo/scripts/read-cv.py /app/read-cv.py; printf "Hello" | python3 -I /app/read-cv.py txt | grep -q Hello; cp "$(find /usr/share -name eng.traineddata | head -1)" /app/.tessdata/eng.traineddata; node /repo/scripts/check-image.cjs --ocr; \
     chown -R node:node /app
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

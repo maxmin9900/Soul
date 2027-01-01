@@ -139,6 +139,7 @@ export function TalentWorkspace({
                 <SettingsIcon size={13} /> {t("ta.approvalConfig")}
               </Button>
             ) : null}
+            {canCreate && <a href="/resumes" className="text-sm font-bold text-primary">{pick("بانک رزومه‌ها","Resume bank")}</a>}
             {canCreate ? (
               <Button variant="primary" onClick={() => setNewOpen(true)}>
                 <PlusIcon /> {t("ta.newRequest")}

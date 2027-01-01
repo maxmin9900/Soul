@@ -19,7 +19,6 @@
   "src/components/settings/settings-workspace.tsx": "4c1bdacbe04b53274d7976fe9b2c53d55dd3cb4cc04b586eb2feb217217c430d",
   "src/components/shell/icons.tsx": "a5fec772b2756c077fe3f4ef2f9d82684880b24ca4aedbc0e886d218cde32b61",
   "src/components/talent/talent-views.tsx": "1b840a55cb238294a077e4dffea8d1ac86a12c5684931667d5b2a9d282f5979a",
-  "src/components/talent/talent-workspace.tsx": "6081dce6e4b191a5575f0c8a180769e2bf8de84246922bd513fd781e90ace900",
   "src/components/ui/download.tsx": "70257e7594709048c9682ca853bfa4297eb57ec9806fceb5aedb96a0deface0e",
   "src/components/ui/soul-select.tsx": "54d1b828bf4dfffc353fda8d28401d571efaba934465711f808c41b8b16b1395",
   "src/components/ui/validated-form.tsx": "0e14ea03deaa6e50d1321f5aee41ba5ae2fddcc5b1c6e11a47be7ba6c0ae9c73",

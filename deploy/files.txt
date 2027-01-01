@@ -113,3 +113,14 @@ prisma/events.sql
 src/components/org/org-workspace.tsx
 src/components/shell/global-search.tsx
 src/server/actions/org.ts
+Dockerfile
+scripts/read-cv.py
+src/app/(app)/resumes/bank.css
+src/app/(app)/resumes/bank.tsx
+src/app/(app)/resumes/page.tsx
+src/app/api/resumes/route.ts
+src/components/talent/talent-workspace.tsx
+src/instrumentation.ts
+src/lib/cv.ts
+src/server/cv-bank.ts
+src/server/cv-worker.ts

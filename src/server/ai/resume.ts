@@ -44,7 +44,8 @@ export function matchSkills(resume:string,skills:string[]){
     seen.add(names[0]);
     const found=names.some(n=>{
       const expr=n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-      return new RegExp("(^|[^\\p{L}\\p{N}])"+expr+"(?=$|[^\\p{L}\\p{N}+#])","u").test(text);
+      const evidence = n==="js"||n==="ts" ? text.replace(/([\p{L}\p{N}])\.(js|ts)\b/gu,"$1") : text;
+      return new RegExp("(^|[^\\p{L}\\p{N}])"+expr+"(?=$|[^\\p{L}\\p{N}+#])","u").test(evidence);
     });
     (found?hits:missing).push(label.trim());
     if(seen.size>=80) break;
