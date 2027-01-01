@@ -124,3 +124,9 @@ src/instrumentation.ts
 src/lib/cv.ts
 src/server/cv-bank.ts
 src/server/cv-worker.ts
+src/app/(app)/resumes/discover/discover.css
+src/app/(app)/resumes/discover/page.tsx
+src/app/(app)/resumes/discover/workspace.tsx
+src/app/api/discover/route.ts
+src/lib/discovery.ts
+src/server/discovery.ts

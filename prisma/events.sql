@@ -428,3 +428,34 @@ END $$;
 CREATE OR REPLACE TRIGGER ats_ready AFTER UPDATE OF state ON soul_sync.cv
 FOR EACH ROW WHEN(NEW.state='ready') EXECUTE FUNCTION soul_sync.changed();
 COMMIT;
+-- SOUL_ATS_08
+BEGIN;
+SET LOCAL lock_timeout='5s';
+CREATE TABLE IF NOT EXISTS soul_sync.pool(
+ person text PRIMARY KEY REFERENCES soul_sync.person(id) ON DELETE CASCADE,
+ category text NOT NULL CHECK (category IN ('future','available','other','revisit','archived')),
+ tags text NOT NULL DEFAULT '',note text NOT NULL DEFAULT '',
+ due date, actor text NOT NULL, revision text NOT NULL DEFAULT gen_random_uuid()::text,
+ updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pool_reminder ON soul_sync.pool(category,due);
+CREATE INDEX IF NOT EXISTS cv_latest ON soul_sync.cv(person,created DESC,id DESC) WHERE state='ready';
+CREATE OR REPLACE TRIGGER pool_change AFTER INSERT OR UPDATE OR DELETE ON soul_sync.pool
+FOR EACH ROW EXECUTE FUNCTION soul_sync.changed();
+
+-- A newly published job opens a scoped rediscovery view; never apply on behalf of someone.
+CREATE OR REPLACE FUNCTION soul_sync.rediscover() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF EXISTS(SELECT FROM soul_sync.pool WHERE category<>'archived') THEN
+   INSERT INTO "Notification" (id,"userId",title,"titleEn",link,body,"bodyEn")
+   SELECT gen_random_uuid()::text,u.id,'بررسی بانک استعدادها','Review talent pool',
+     '/resumes/discover?job='||NEW.id||'&pool=active', NEW.code||' · '||NEW."positionTitle",
+     NEW.code||' · '||NEW."positionTitleEn"
+   FROM "User" u WHERE u.role IN ('CEO','HR_MANAGER') AND u."isActive"
+    AND NOT EXISTS(SELECT FROM "Notification" n WHERE n."userId"=u.id AND n.link='/resumes/discover?job='||NEW.id||'&pool=active');
+ END IF;
+ RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER pool_job AFTER UPDATE OF stage ON "HiringRequest"
+FOR EACH ROW WHEN(OLD.stage=2 AND NEW.stage=3 AND NEW.status='APPROVED') EXECUTE FUNCTION soul_sync.rediscover();
+COMMIT;

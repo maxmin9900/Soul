@@ -5,6 +5,7 @@ import { can, type SessionUser, type WorkspaceId } from "@/lib/permissions";
 const routes: Record<string, WorkspaceId> = { me:"ess", hr:"hr", org:"org", talent:"talent", reports:"reports", settings:"settings" };
 
 function destination(link: string | null, user: SessionUser) {
+  if(link && /^\/resumes\/discover[?]job=[a-zA-Z0-9_-]+&pool=active$/.test(link) && can(user.role,"ta.request.viewAll")) return link;
   if(link && /^\/(onboarding|accounts)\?person=[a-zA-Z0-9_-]+$/.test(link) && can(user.role,"hr.onboarding.manage")) return link;
   if(link && /^\/skills\?person=[a-zA-Z0-9_-]+&tab=(profile|career|plans)$/.test(link)) return link;
   if(link && /^\/(growth|skills)\?person=[a-zA-Z0-9_-]+$/.test(link)) return link;

@@ -59,7 +59,7 @@ async function post(data: FormData | object) {
   const res = await fetch(api, { method: "POST", ...req });
   return (await res.json()) as { result: string; id?: string };
 }
-export default function Bank({ job }: { job: string }) {
+export default function Bank({ job, initialId }: { job: string; initialId?:string }) {
   const { pick: t, num, locale } = useLocale();
   const [target, setTarget] = useState(job),
     [state, setState] = useState("all"),
@@ -176,6 +176,7 @@ export default function Bank({ job }: { job: string }) {
       clearTimeout(timer);
     };
   }, [fields.email, fields.phone, edit, cv?.id, fallback]);
+  useEffect(()=>{if(initialId)void open(initialId)},[initialId]);
   async function open(id: string) {
     const n = ++seq.current;
     setError("");
@@ -287,6 +288,7 @@ export default function Bank({ job }: { job: string }) {
       <div className="cvrow">
         <h1>
           <Layers3 /> {t("بانک رزومه‌ها", "Resume bank")}
+          <a style={{fontSize:14}} href={"/resumes/discover"+(target?"?job="+encodeURIComponent(target):"")}>{t("جست‌وجو، مقایسه و بانک استعدادها","Discover, compare and talent pool")}</a>
         </h1>
         <span>
           {num(c.people || 0)} {t("پرونده", "profiles")} · {num(c.ready || 0)}{" "}

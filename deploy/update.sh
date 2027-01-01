@@ -4,6 +4,7 @@ set -Eeuo pipefail
 umask 077
 release="$(cd "$(dirname "$0")/.." && pwd -P)"
 grep -qx -- '-- SOUL_ATS_07' "$release/prisma/events.sql"
+grep -qx -- '-- SOUL_ATS_08' "$release/prisma/events.sql"
 grep -qx -- '-- SOUL_LIVE_SYNC_V1' "$release/prisma/events.sql"
 project=/root/files2/soul
 cd "$project"
@@ -29,7 +30,7 @@ swapon --show
 df -h .
 python3 "$release/deploy/prepare.py" "$project"
 python3 "$release/deploy/verify.py" "$project"
-echo 'Preflight OK. Upgrade installs the resume bank, synchronizes linked labels, adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
+echo 'Preflight OK. Upgrade installs talent discovery and the resume bank, synchronizes linked labels, adds exit tracking fields and any missing review, skills and AI tables and replaces web and ai. Compose and .env stay unchanged.'
 if [[ $1 == --check ]]; then exit 0; fi
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 backup="/root/files2/soul-backup-$stamp"
@@ -78,6 +79,7 @@ docker compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180
 base=http://127.0.0.1:6001
 curl -fsS --max-time 15 "$base/login" -o /dev/null
 test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$base/api/profile")" = 403
+test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$base/api/discover")" = 403
 test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$base/api/ai")" = 403
 curl -fsS --max-time 20 "$base/" -o "$backup/landing.html"
 grep -q "public-header" "$backup/landing.html"

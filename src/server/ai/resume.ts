@@ -22,7 +22,7 @@ export interface JDContext {
 }
 
 // Evidence stays inside Soul. Synonyms must be curated, never inferred from an applicant's identity.
-const synonyms=[
+export const synonyms=[
   ["javascript","js","جاوا اسکریپت","جاوااسکریپت"],["typescript","ts","تایپ اسکریپت"],
   ["react","reactjs","react.js","ری اکت","ریکت"],["postgres","postgresql"],
   ["node.js","nodejs","نود جی اس"],["python","پایتون"],["sql","اس کیو ال"],

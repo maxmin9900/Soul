@@ -26,7 +26,8 @@
     "1916669038a8f42487f8dae8df3e74f5c60b7f348a5261bc7d62a6722019a2a4",
     "897d71057e87166b751719988b1beed03092e615dc9f703b14ac86fa939be405",
     "915b55ac5dc532d0f190c8a8305acd7f1b9177a494f41b1655236a9100a9e647",
-    "46dec4c4620e03022d0114470bc0bff54426bc660d66b3f5d395456bae934756"
+    "46dec4c4620e03022d0114470bc0bff54426bc660d66b3f5d395456bae934756",
+    "2811587968ffe5df8b546c0b65e3356af12dd5e4707bfeb423f7cce3694bdacf"
   ],
   "src/app/(app)/growth/page.tsx": [
     null,
@@ -286,7 +287,8 @@
   "src/server/ai/resume.ts": [
     "eb850de5d601ec6296384c14cb79f893e9e1df82c25c12e6187bbf3b77779c3f",
     "34d55fdbb2cdb6b1d08151552f004e47ec1d5369f8c8b2e237d9ee0da7d15bd5",
-    "01a9fa663c367ff0947ddc271024b6fc52df06563703f77e930bd34dfa73a9e6"
+    "01a9fa663c367ff0947ddc271024b6fc52df06563703f77e930bd34dfa73a9e6",
+    "5de8a1c8db0eac053d25ad5852b48b82f68a22e0adc9f7a3da4dc9bcb1c348da"
   ],
   "src/server/ai/coach.ts": [
     null,
@@ -564,7 +566,8 @@
   "prisma/events.sql": [
     "eb37649fb9fae7800ff3364208efa2ed1adb43fe5df261b008c43cd232003858",
     "46ee9ce7d3c78000f91119e39c5782657077a185e4536640c134bae58f1a9016",
-    "877767c4fad76211a3d1a6df417f6a4cc27646d68ce8bd74438b6e1928188997"
+    "877767c4fad76211a3d1a6df417f6a4cc27646d68ce8bd74438b6e1928188997",
+    "3fe5fb4be200c8841518c8d0d83b1e1b7bffdd65041563519ee71aab0520a09f"
   ],
   "src/components/org/org-workspace.tsx": [
     "6962b12d9bea9d52c3c34a8514a2565536d459ca3f8f119e290ba22c6d3df4ea",
@@ -592,11 +595,13 @@
   ],
   "src/app/(app)/resumes/bank.tsx": [
     null,
-    "06b9121252d5e93eec9e66b6c794b7e107f92ab3f64e37ee0ef5f876cd534a88"
+    "06b9121252d5e93eec9e66b6c794b7e107f92ab3f64e37ee0ef5f876cd534a88",
+    "083a3d657d1cc9a4a46635451a8f2de91fae5160eca552bcfc9fd95c76ebebb2"
   ],
   "src/app/(app)/resumes/page.tsx": [
     null,
-    "3653cd856f6b46172e7cf13d0809817a8c4bb399f265b240635a1f0b1092f688"
+    "3653cd856f6b46172e7cf13d0809817a8c4bb399f265b240635a1f0b1092f688",
+    "47d3dcf0b497587e41cb0b5ba2d3dca8c129eea109c1deb8606becd6909a69a2"
   ],
   "src/app/api/resumes/route.ts": [
     null,
@@ -621,5 +626,29 @@
   "src/server/cv-worker.ts": [
     null,
     "c6d7b389676f5a1c14aa018af3bbe995597884a10452a3a6584bc51289b9f4d1"
+  ],
+  "src/app/(app)/resumes/discover/discover.css": [
+    null,
+    "dda322e79a35d23d682182804169aadacdeeb8cacb991531d2f6f82f0e30b3b2"
+  ],
+  "src/app/(app)/resumes/discover/page.tsx": [
+    null,
+    "cc96f3ff4bbd53936d28de0b169b158c95b0093bdce39010ca68a21101a66006"
+  ],
+  "src/app/(app)/resumes/discover/workspace.tsx": [
+    null,
+    "5fbd36c5ebf9978a8c0ed4350b6e0bb4b5f9ebb4a236f8fed9d730a713470a57"
+  ],
+  "src/app/api/discover/route.ts": [
+    null,
+    "8ccea9536f671fd667522a7198b19710156f967879b2a9e70a21c0ed95138c7b"
+  ],
+  "src/lib/discovery.ts": [
+    null,
+    "586f071ddfdcd36edb75da228f1fc3c842ca109b0dfea0ad58afe0921a47441f"
+  ],
+  "src/server/discovery.ts": [
+    null,
+    "b0c85bfd640d28ecc0219434dc97b23c05d68ee240b1065de57cc569e9da1388"
   ]
 }

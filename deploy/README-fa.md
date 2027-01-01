@@ -1,11 +1,11 @@
 # به‌روزرسانی Soul روی سرور فعلی
 
-بسته ارتقا شامل تغییرات اجرایی و آزمون‌هاست و به نصب قبلی نیاز دارد. فایل‌های پایه با SHA-256 بررسی می‌شوند. فایل‌های طراحی و مستندات حجیم حذف شده‌اند. ارتقای خودکار برای نسخه‌های Soul-OCR-v2 و Soul-Growth-01 و Soul-Security-02 و Soul-Onboarding-03 و Soul-Skills-04 و Soul-AI-05 و Soul-Sprint-04-05 و Soul-Chat-05 و Soul-Sprint-06 و Soul-People-06 و Soul-OCR-07 و Soul-OCR-08 و Soul-OCR-09 و Soul-OCR-10 و Soul-OCR-11 و Soul-OCR-12 و Soul-Orbit-13 و Soul-Orbit-14 و Soul-Motion-15 و Soul-Landing-16 و Soul-Sync-17 طراحی شده است. پیش از نصب از دیتابیس نسخهٔ پشتیبان تهیه کنید و ابتدا روی محیط آزمایشی بررسی کنید. اسکریپت برای نسخهٔ نصب‌شده در `/root/files2/soul` با وب `soul-web:latest`، سازندهٔ محدود `soul-builder` و Nginx قبلی تهیه شده است. در این به‌روزرسانی سرویس‌های ai و web به ترتیب ساخته می‌شوند. آرشیو را داخل مسیر فعال باز نکنید.
+بسته ارتقا شامل تغییرات اجرایی و آزمون‌هاست و به نصب قبلی نیاز دارد. فایل‌های پایه با SHA-256 بررسی می‌شوند. فایل‌های طراحی و مستندات حجیم حذف شده‌اند. ارتقای خودکار برای نسخه‌های Soul-OCR-v2 و Soul-Growth-01 و Soul-Security-02 و Soul-Onboarding-03 و Soul-Skills-04 و Soul-AI-05 و Soul-Sprint-04-05 و Soul-Chat-05 و Soul-Sprint-06 و Soul-People-06 و Soul-OCR-07 و Soul-OCR-08 و Soul-OCR-09 و Soul-OCR-10 و Soul-OCR-11 و Soul-OCR-12 و Soul-Orbit-13 و Soul-Orbit-14 و Soul-Motion-15 و Soul-Landing-16 و Soul-Sync-17 و Soul-ATS-07 طراحی شده است. پیش از نصب از دیتابیس نسخهٔ پشتیبان تهیه کنید و ابتدا روی محیط آزمایشی بررسی کنید. اسکریپت برای نسخهٔ نصب‌شده در `/root/files2/soul` با وب `soul-web:latest`، سازندهٔ محدود `soul-builder` و Nginx قبلی تهیه شده است. در این به‌روزرسانی سرویس‌های ai و web به ترتیب ساخته می‌شوند. آرشیو را داخل مسیر فعال باز نکنید.
 
 در PowerShell ویندوز
 
 ```powershell
-scp "$HOME\Downloads\Soul-ATS-07.zip" root@YOUR_SERVER_IP:/root/files2/
+scp "$HOME\Downloads\Soul-ATS-08.zip" root@YOUR_SERVER_IP:/root/files2/
 ssh root@YOUR_SERVER_IP
 ```
 
@@ -14,7 +14,7 @@ ssh root@YOUR_SERVER_IP
 ```bash
 cd /root/files2 &&
 release=$(mktemp -d /root/files2/soul-release.XXXXXX) &&
-unzip -q Soul-ATS-07.zip -d "$release" &&
+unzip -q Soul-ATS-08.zip -d "$release" &&
 echo "$release" &&
 bash "$release/soul/deploy/update.sh" --check
 ```

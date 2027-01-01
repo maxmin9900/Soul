@@ -5,8 +5,8 @@ import Bank from "./bank";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ job?: string }>;
+  searchParams: Promise<{ job?: string;cv?:string }>;
 }) {
   if (!admin(await requireSession())) redirect("/");
-  return <Bank job={(await searchParams).job || ""} />;
+  const params=await searchParams;return <Bank initialId={params.cv} job={params.job || ""} />;
 }

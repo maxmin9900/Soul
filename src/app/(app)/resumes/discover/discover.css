@@ -1,0 +1,143 @@
+.ds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  color: var(--soul-text);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.ds :is(h1, h2) {
+  font-size: clamp(18px, 2vw, 25px);
+  font-weight: 750;
+}
+.dsline,
+.ds :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dsline {
+  justify-content: space-between;
+}
+.ds :is(a, summary) {
+  color: light-dark(#5c38ba, #c3afff);
+  cursor: pointer;
+  font-weight: 600;
+}
+.dsbox,
+.ds .dstools,
+.ds > dialog {
+  border: 1px solid var(--soul-border-strong);
+  background: var(--soul-card);
+  padding: clamp(12px, 2vw, 22px);
+  border-radius: 20px;
+  min-width: 0;
+}
+.dsbox,
+.ds form,
+.dsproof {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.dslist,
+.dsfilters {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+.dsfilters {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.ds :is(input:not([type="checkbox"]), select, textarea, button) {
+  border: 1px solid var(--soul-border-strong);
+  border-radius: 11px;
+  padding: 8px 12px;
+  background: var(--soul-surface);
+  color: inherit;
+  min-height: 42px;
+  max-width: 100%;
+}
+.ds :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  display: block;
+}
+.ds input[type="checkbox"] {
+  accent-color: #7951de;
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.ds button {
+  cursor: pointer;
+  justify-content: center;
+}
+.ds button:hover {
+  border-color: #855ff4;
+}
+.ds button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.ds button.accent {
+  background: #633bd2;
+  color: white;
+}
+.ds :is(option, .dstools),
+.ds > dialog {
+  background: var(--soul-card, #181823);
+  color: var(--soul-text);
+}
+.ds .dstools {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  padding: 10px 15px;
+}
+.ds > dialog {
+  width: min(500px, 92vw);
+  max-height: 85dvh;
+  margin: auto;
+  overflow: auto;
+}
+.ds > dialog::backdrop {
+  background: #09081ac4;
+}
+.ds > dialog.dscompare {
+  width: min(1150px, 94vw);
+}
+.dsscroll {
+  overflow: auto;
+  max-height: 67dvh;
+}
+.ds table {
+  width: 100%;
+}
+.ds :is(td, th) {
+  vertical-align: top;
+  min-width: 235px;
+  text-align: start;
+  padding: 14px;
+  border: 1px solid var(--soul-border);
+}
+.ds dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--soul-border);
+  padding: 5px 0;
+}
+.ds :is(dt, small, p) {
+  color: var(--soul-text-secondary);
+}
+.ds aside,
+.dsproof > div {
+  background: var(--soul-surface);
+  padding: 10px;
+  border-radius: 10px;
+}
+.ds [role="alert"] {
+  color: light-dark(#ad1740, #ffa5bd);
+}
