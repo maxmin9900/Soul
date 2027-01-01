@@ -36,6 +36,7 @@ ai="""FROM node:22-alpine AS ai
 WORKDIR /app
 COPY scripts/ai-service.mjs ./scripts/ai-service.mjs
 COPY src/server/ai/jd.ts src/server/ai/resume.ts ./src/server/ai/
+RUN chmod 755 /app /app/scripts /app/src /app/src/server /app/src/server/ai && chmod 644 /app/scripts/ai-service.mjs /app/src/server/ai/jd.ts /app/src/server/ai/resume.ts
 USER node
 RUN node --experimental-strip-types --input-type=module -e "import {generateJD} from './src/server/ai/jd.ts'; import {analyzeResume} from './src/server/ai/resume.ts'; if(typeof generateJD!=='function'||typeof analyzeResume!=='function') process.exit(1)"
 CMD ["node","--experimental-strip-types","/app/scripts/ai-service.mjs"]
