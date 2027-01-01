@@ -130,3 +130,6 @@ src/app/(app)/resumes/discover/workspace.tsx
 src/app/api/discover/route.ts
 src/lib/discovery.ts
 src/server/discovery.ts
+src/components/talent/talent-views.tsx
+src/lib/interview.ts
+src/server/interview.ts

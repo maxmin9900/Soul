@@ -4,6 +4,7 @@ set -Eeuo pipefail
 umask 077
 release="$(cd "$(dirname "$0")/.." && pwd -P)"
 grep -qx -- '-- SOUL_ATS_07' "$release/prisma/events.sql"
+grep -qx -- '-- SOUL_ATS_09' "$release/prisma/events.sql"
 grep -qx -- '-- SOUL_ATS_08' "$release/prisma/events.sql"
 grep -qx -- '-- SOUL_LIVE_SYNC_V1' "$release/prisma/events.sql"
 project=/root/files2/soul
@@ -56,7 +57,7 @@ python3 "$release/deploy/verify.py" "$project"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/growth.sql"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/skills.sql"
 docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$release/prisma/ai-core.sql"
-sed -n '/^-- SOUL_LIVE_SYNC_V1/,$p' "$release/prisma/events.sql" | docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+sed -n '/^CREATE OR REPLACE FUNCTION soul_talent_event()/,/^END \$\$;/p; /^-- SOUL_LIVE_SYNC_V1/,$p' "$release/prisma/events.sql" | docker compose exec -T db sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 docker image tag "$old_ai" "soul-ai:before-$stamp"
 docker image tag "$old" "soul-web:before-$stamp"
 echo "Rollback command: bash $backup/rollback.sh"

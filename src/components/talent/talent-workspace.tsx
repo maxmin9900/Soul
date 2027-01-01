@@ -17,7 +17,7 @@ import { Stage1, Stage2, Stage3, Stage4, Stage5, type StageProps, type TalentAct
 import { formatDate } from "@/lib/utils";
 import type { TKey } from "@/i18n/locale";
 import {
-  addCandidate, addCandidateTask, advanceToInterviews, cancelInterview, cancelRequest,
+  addCandidate, addCandidateTask, advanceToInterviews, changeInterview, cancelRequest,
   createManualRequest, editPendingRequest, decideApproval, decideCandidate, draftJobDescriptionWithAI,
   finalizeContract, publishJob, recordInterviewResult, saveApprovalConfig, saveJobDescription,
   saveOffer, scheduleInterview, selectFinalCandidate, setHiringOwner, setPublishingStatus,
@@ -25,6 +25,12 @@ import {
 } from "@/server/actions/talent";
 
 const ERRORS: Record<string, { fa: string; en: string }> = {
+  BAD_SLOT:{fa:"ساعت پایان باید بعد از شروع باشد. زمان‌ها به وقت تهران هستند.",en:"End time must follow the start (Tehran time)."},
+  TOO_EARLY:{fa:"زمان شروع این مصاحبه نرسیده است.",en:"This interview has not started yet."},
+  OVERLAP:{fa:"متقاضی یا مصاحبه‌کننده در این بازه جلسه دارد. زمان دیگری انتخاب کنید.",en:"Interviewer or applicant already booked. Choose a different time."},
+  NOT_READY:{fa:"نتیجه قبولی، تعیین تکلیف جلسات و تکمیل کارها لازم است.",en:"A pass, closed sessions and finished tasks are required."},
+  PAST_SLOT:{fa:"زمان آینده را به وقت تهران وارد کنید.",en:"Choose a future time in Tehran."},
+  REASON_REQUIRED:{fa:"علت را در حداکثر ۴۰۰ کاراکتر وارد کنید.",en:"Enter a reason up to 400 characters."},
   SAVE_FAILED: { fa: "ذخیره انجام نشد. دوباره تلاش کنید.", en: "Could not save. Please retry." },
   INVALID_INPUT: { fa: "مقادیر فرم را بررسی کنید.", en: "Check the form values." },
   REQUEST_ALREADY_ACTIVE: { fa: "برای این جایگاه یک درخواست فعال وجود دارد.", en: "This position already has an active request." },
@@ -54,7 +60,7 @@ const APPROVER_ROLES: Role[] = ["CEO", "FINANCE_MANAGER", "HR_MANAGER", "DEPARTM
 const ACTIONS: TalentActions = {
   editPendingRequest, decideApproval, cancelRequest, saveJobDescription, draftJobDescriptionWithAI, publishJob,
   setPublishingStatus, addCandidate, decideCandidate, advanceToInterviews, scheduleInterview,
-  recordInterviewResult, cancelInterview, addCandidateTask, toggleCandidateTask,
+  recordInterviewResult, changeInterview, addCandidateTask, toggleCandidateTask,
   selectFinalCandidate, saveOffer, finalizeContract, setHiringOwner,
 };
 

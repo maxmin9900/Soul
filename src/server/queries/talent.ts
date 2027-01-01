@@ -35,17 +35,19 @@ export interface CandidateRow {
   education: string | null;
   status: string;
   hidden: boolean;
-  events: { id: string; title: string; titleEn: string; actor: string | null; createdAt: string }[];
+  events: { id: string; title: string; titleEn: string; detail:string|null; actor: string | null; createdAt: string }[];
   tasks: { id: string; title: string; done: boolean }[];
 }
 
 export interface InterviewRow {
+  updatedAt:string;
   id: string;
   candidateId: string;
   candidateName: string;
   candidateNameEn: string;
   stageName: string;
   type: string;
+  interviewerId: string|null;
   interviewer: string;
   date: string;
   startTime: string;
@@ -272,17 +274,17 @@ export async function getTalentBoard(user: SessionUser): Promise<TalentBoard> {
       education: c.education,
       status: c.status,
       hidden: c.hidden,
-      events: c.events.map((e) => ({ id: e.id, title: e.title, titleEn: e.titleEn, actor: e.actor, createdAt: e.createdAt.toISOString() })),
+      events: c.events.map((e) => ({ id: e.id, title: e.title, titleEn: e.titleEn, detail:e.detail, actor: e.actor, createdAt: e.createdAt.toISOString() })),
       tasks: c.tasks.map((tk) => ({ id: tk.id, title: tk.title, done: tk.done })),
     })),
     interviews: user.role === "FINANCE_MANAGER" ? [] : r.interviews.map((i) => ({
       id: i.id,
-      candidateId: i.candidateId,
+      candidateId: i.candidateId,updatedAt:i.updatedAt.toISOString(),
       candidateName: i.candidate.name,
       candidateNameEn: i.candidate.nameEn,
       stageName: i.stageName,
       type: i.type,
-      interviewer: i.interviewer,
+      interviewerId:i.interviewerId, interviewer: i.interviewer,
       date: i.date.toISOString(),
       startTime: i.startTime,
       endTime: i.endTime,

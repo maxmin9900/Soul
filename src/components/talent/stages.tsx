@@ -1,6 +1,9 @@
 "use client";
 import { ValidatedForm, readForm } from "@/components/ui/validated-form";
 
+import {calendar,ready,instant,type Change} from "@/lib/interview";
+import {tehranDay} from "@/lib/jalali";
+import type {InterviewRow} from "@/server/queries/talent";
 import Link from "next/link";
 import { useState } from "react";
 import type { CandidateRow, RequestRow, TalentBoard } from "@/server/queries/talent";
@@ -43,7 +46,7 @@ export interface TalentActions {
   advanceToInterviews: (requestId: string) => Promise<{ ok: boolean; error?: string }>;
   scheduleInterview: (input: Parameters<typeof scheduleStub>[0]) => Promise<{ ok: boolean; error?: string }>;
   recordInterviewResult: (input: { interviewId: string; result: "PASS" | "FAIL"; score: number; strengths?: string; weaknesses?: string; notes?: string }) => Promise<{ ok: boolean; error?: string }>;
-  cancelInterview: (interviewId: string) => Promise<{ ok: boolean; error?: string }>;
+  changeInterview: (requestId:string,candidateId:string,mode:Change,reason:string,iv?:string) => Promise<{ ok: boolean; error?: string }>;
   addCandidateTask: (candidateId: string, title: string) => Promise<{ ok: boolean; error?: string }>;
   toggleCandidateTask: (taskId: string) => Promise<{ ok: boolean; error?: string }>;
   selectFinalCandidate: (requestId: string, candidateId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -53,6 +56,7 @@ export interface TalentActions {
 }
 
 declare function scheduleStub(input: {
+  replaceId?:string;
   requestId: string;
   candidateId: string;
   stageName: string;
@@ -825,133 +829,504 @@ function Block({ label, children }: { label: string; children: React.ReactNode }
 
 /* ═══════════════ Stage 04 — Interviews ═══════════════ */
 
-export function Stage4({ request, board, run, pending, canManageInterview, canRecordInterview, canManageOffer, actions }: StageProps) {
+export function Stage4({
+  request,
+  board,
+  run,
+  pending,
+  canManageInterview,
+  canRecordInterview,
+  canManageOffer,
+  actions,
+}: StageProps) {
   const { t, pick, num, locale } = useLocale();
   const [scheduleFor, setScheduleFor] = useState<CandidateRow | null>(null);
   const [resultFor, setResultFor] = useState<string | null>(null);
   const [type, setType] = useState<"PHONE" | "ONLINE" | "IN_PERSON">("ONLINE");
 
-  const inFlight = request.candidates.filter((c) => ["IN_INTERVIEW", "SELECTED", "FINAL"].includes(c.status));
+  const [previous, replace] = useState<InterviewRow>();
+  const [filter, choose] = useState("all");
+  const [change, confirmChange] = useState<{
+    c: CandidateRow;
+    mode: Change | "FINAL";
+    iv?: string;
+  }>();
+  const labels = {
+    CANCEL: pick("لغو جلسه", "Cancel session"),
+    ABSENT: pick("ثبت عدم حضور", "Mark absent"),
+    PROMOTE: pick("دعوت به مصاحبه", "Invite to interviews"),
+    DROP: pick("توقف فرایند این فرد", "Withdraw applicant"),
+    REOPEN: pick("بازگشت به غربالگری", "Reopen screening"),
+    FINAL: t("ta.selectFinal"),
+  };
+  const lane = (c: CandidateRow) => {
+    const sessions = request.interviews.filter((i) => i.candidateId === c.id);
+    if (
+      sessions.some(
+        (i) =>
+          i.status === "SCHEDULED" &&
+          instant(i.date, i.startTime) <= Date.now(),
+      )
+    )
+      return "due";
+    if (sessions.some((i) => i.status === "SCHEDULED")) return "booked";
+    if (ready(sessions, c.tasks)) return "ready";
+    if (sessions.some((i) => i.result === "PASS")) return "tasks";
+    return "open";
+  };
+  const groups = [
+    ["all", pick("همه فعال‌ها", "Active")],
+    ["open", pick("نیازمند زمان", "To schedule")],
+    ["booked", pick("رزرو شده", "Scheduled")],
+    ["due", pick("منتظر نتیجه", "Feedback due")],
+    ["tasks", pick("کار باز", "Open tasks")],
+    ["ready", pick("آماده تصمیم", "Decision ready")],
+  ];
+  const reserve = request.candidates.filter(
+    (c) => ["NEW", "RANKED"].includes(c.status) && !c.hidden,
+  );
+  const inFlight = request.candidates.filter((c) =>
+    ["IN_INTERVIEW", "SELECTED", "FINAL"].includes(c.status),
+  );
   const upcoming = request.interviews
-    .filter((i) => i.status === "SCHEDULED")
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  const completed = request.interviews.filter((i) => i.status === "COMPLETED").length;
+    .filter(
+      (i) =>
+        i.status === "SCHEDULED" && instant(i.date, i.startTime) > Date.now(),
+    )
+    .sort(
+      (a, b) => instant(a.date, a.startTime) - instant(b.date, b.startTime),
+    )[0];
+  const completed = request.interviews.filter(
+    (i) => i.status === "COMPLETED",
+  ).length;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <MiniStat value={num(inFlight.length)} label={t("ta.inInterview")} />
         <MiniStat
-          value={upcoming ? `${formatDate(upcoming.date, locale)} · ${upcoming.startTime}` : "—"}
+          value={
+            upcoming
+              ? `${formatDate(upcoming.date, locale)} · ${upcoming.startTime}`
+              : "—"
+          }
           label={t("ta.nextInterview")}
           tone="var(--soul-primary-hover)"
         />
-        <MiniStat value={`${num(completed)}/${num(request.interviews.length)}`} label={t("ta.interviewProgress")} tone="var(--soul-filled)" />
+        <MiniStat
+          value={`${num(completed)}/${num(request.interviews.length)}`}
+          label={t("ta.interviewProgress")}
+          tone="var(--soul-filled)"
+        />
       </div>
 
-      {inFlight.map((c) => {
-        const ivs = request.interviews.filter((i) => i.candidateId === c.id);
-        return (
-          <section key={c.id} id={`candidate-${c.id}`} className="interview-card soul-card p-4 flex flex-col gap-3">
-            <div className="flex items-center gap-2.5">
-              <Avatar name={pick(c.name, c.nameEn)} size={32} />
-              <span className="flex flex-col min-w-0 flex-1">
-                <span className="text-[13px] font-semibold truncate-1">{pick(c.name, c.nameEn)}</span>
-                <span className="text-[11px]" style={{ color: "var(--soul-text-muted)" }}>
-                  {t("ta.aiScore")} {num(c.aiScore)} · {c.experience ?? "—"}
-                </span>
-              </span>
-              {canManageInterview ? (
-                <Button size="sm" onClick={() => setScheduleFor(c)}>
-                  <PlusIcon /> {t("ta.scheduleInterview")}
-                </Button>
-              ) : null}
-              {canManageOffer && c.status !== "FINAL" ? (
-                <Button size="sm" variant="primary" disabled={pending} onClick={() => run(() => actions.selectFinalCandidate(request.id, c.id))}>
-                  {t("ta.selectFinal")}
-                </Button>
-              ) : null}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+        {groups.map(([k, label]) => (
+          <button
+            key={k}
+            aria-pressed={filter === k}
+            className="soul-card p-3 text-start text-xs"
+            style={{ border: filter === k ? "2px solid #9265fc" : undefined }}
+            onClick={() => choose(k)}
+          >
+            {label}
+            <b className="block text-lg">
+              {num(inFlight.filter((c) => k === "all" || lane(c) === k).length)}
+            </b>
+          </button>
+        ))}
+      </div>
+      {canManageInterview && reserve.length > 0 && (
+        <details className="soul-card p-3 text-xs">
+          <summary className="cursor-pointer">
+            {pick("فهرست ذخیره", "Reserve list")} · {num(reserve.length)}
+          </summary>
+          {reserve.map((c) => (
+            <div key={c.id} className="flex items-center justify-between mt-2">
+              {pick(c.name, c.nameEn)}
+              <Button
+                size="sm"
+                onClick={() => confirmChange({ c, mode: "PROMOTE" })}
+              >
+                {labels.PROMOTE}
+              </Button>
             </div>
-
-            {ivs.length === 0 ? (
-              <p className="text-[11.5px]" style={{ color: "var(--soul-text-muted)" }}>
-                {t("empty")}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {ivs.map((iv) => (
-                  <div key={iv.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg flex-wrap" style={{ background: "var(--soul-surface)" }}>
-                    <span className="flex flex-col min-w-0 flex-1">
-                      <span className="text-[12px] font-medium truncate-1">{iv.stageName}</span>
-                      <span className="text-[10.5px]" style={{ color: "var(--soul-text-muted)" }}>
-                        {t(`ta.type.${iv.type}` as TKey)} · {iv.interviewer} · {formatDate(iv.date, locale)} {iv.startTime}
-                      </span>
-                    </span>
-                    {iv.result ? (
-                      <Badge tone={iv.result === "PASS" ? "APPROVED" : "REJECTED"}>
-                        {iv.result === "PASS" ? t("ta.pass") : t("ta.fail")} {iv.score ? `· ${num(iv.score)}/۱۰` : ""}
-                      </Badge>
-                    ) : (
-                      <Badge tone={iv.status === "CANCELLED" ? "DRAFT" : "PENDING"}>
-                        {iv.status === "CANCELLED" ? t("cancel") : t("pending")}
-                      </Badge>
-                    )}
-                    {canRecordInterview && iv.status === "SCHEDULED" ? (
-                      <Button size="sm" onClick={() => setResultFor(iv.id)}>
-                        {t("ta.recordResult")}
-                      </Button>
-                    ) : null}
-                    {canManageInterview && iv.status === "SCHEDULED" ? (
-                      <Button size="sm" variant="danger" disabled={pending} onClick={() => run(() => actions.cancelInterview(iv.id))}>
-                        {t("cancel")}
-                      </Button>
-                    ) : null}
-                  </div>
+          ))}
+        </details>
+      )}
+      {canManageInterview && !inFlight.length && request.candidates[0] && (
+        <Button
+          onClick={() =>
+            confirmChange({ c: request.candidates[0], mode: "REOPEN" })
+          }
+        >
+          {labels.REOPEN}
+        </Button>
+      )}
+      {request.candidates.some((c) => c.hidden) && (
+        <details className="soul-card p-3 text-xs">
+          <summary>{pick("پرونده‌های بسته", "Closed applications")}</summary>
+          {request.candidates
+            .filter((c) => c.hidden)
+            .map((c) => (
+              <details id={"candidate-" + c.id} key={c.id} className="my-2">
+                <summary>{pick(c.name, c.nameEn)}</summary>
+                {c.events.map((e) => (
+                  <p key={e.id}>
+                    {pick(e.title, e.titleEn)} · {e.actor} {e.detail}
+                  </p>
                 ))}
-              </div>
-            )}
-
-            <div>
-              <SectionTitle>{t("ta.tasks")}</SectionTitle>
-              <div className="flex flex-col gap-1.5">
-                {c.tasks.map((task) => (
-                  <label key={task.id} className="flex items-center gap-2 text-[12px] cursor-pointer">
-                    <input type="checkbox" checked={task.done} disabled={pending} onChange={() => run(() => actions.toggleCandidateTask(task.id))} />
-                    <span style={{ textDecoration: task.done ? "line-through" : undefined, color: task.done ? "var(--soul-text-muted)" : undefined }}>
-                      {task.title}
-                    </span>
-                  </label>
-                ))}
+                {request.interviews
+                  .filter((i) => i.candidateId === c.id)
+                  .map((i) => (
+                    <p key={i.id}>
+                      {i.stageName} · {i.score} · {i.notes} {i.strengths}{" "}
+                      {i.weaknesses}
+                    </p>
+                  ))}
+              </details>
+            ))}
+        </details>
+      )}
+      {inFlight
+        .filter((c) => filter === "all" || lane(c) === filter)
+        .map((c) => {
+          const ivs = request.interviews.filter((i) => i.candidateId === c.id);
+          return (
+            <section
+              key={c.id}
+              id={`candidate-${c.id}`}
+              className="interview-card soul-card p-4 flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Avatar name={pick(c.name, c.nameEn)} size={32} />
+                <span className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[13px] font-semibold truncate-1">
+                    {pick(c.name, c.nameEn)}
+                  </span>
+                  <span
+                    className="text-[11px]"
+                    style={{ color: "var(--soul-text-muted)" }}
+                  >
+                    {t("ta.aiScore")} {num(c.aiScore)} · {c.experience ?? "—"}
+                  </span>
+                </span>
                 {canManageInterview ? (
-                  <ValidatedForm
-                    className="flex items-center gap-1.5 mt-1"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const input = e.currentTarget.elements.namedItem("task") as HTMLInputElement;
-                      run(() => actions.addCandidateTask(c.id, input.value), () => { input.value = ""; });
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      replace(undefined);
+                      setScheduleFor(c);
                     }}
                   >
-                    <Input name="task" required placeholder={t("ta.addTask")} className="h-7 text-[11.5px]" />
-                    <Button size="sm" type="submit" disabled={pending}>
-                      <PlusIcon />
-                    </Button>
-                  </ValidatedForm>
+                    <PlusIcon /> {t("ta.scheduleInterview")}
+                  </Button>
+                ) : null}
+                {canManageInterview && (
+                  <Button
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => confirmChange({ c, mode: "DROP" })}
+                  >
+                    {labels.DROP}
+                  </Button>
+                )}
+                {canManageOffer &&
+                c.status !== "FINAL" &&
+                ready(ivs, c.tasks) ? (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={pending}
+                    onClick={() => confirmChange({ c, mode: "FINAL" })}
+                  >
+                    {t("ta.selectFinal")}
+                  </Button>
                 ) : null}
               </div>
-            </div>
-          </section>
-        );
-      })}
 
-      {/* Schedule dialog */}
+              <div className="text-xs flex gap-2 flex-wrap">
+                <b>{groups.find(([k]) => k === lane(c))?.[1]}</b>
+                <span>
+                  {pick("جلسات برگزارشده", "Completed rounds")} ·{" "}
+                  {num(ivs.filter((i) => i.status === "COMPLETED").length)}
+                </span>
+              </div>
+              <details className="text-xs">
+                <summary className="cursor-pointer">
+                  {pick("سوابق و اطلاعات تماس", "History and contact")}
+                </summary>
+                <p dir="ltr">
+                  {c.email} · {c.phone}
+                </p>
+                {c.events.map((e) => (
+                  <p className="my-2" key={e.id}>
+                    {formatDate(e.createdAt, locale)} ·{" "}
+                    {pick(e.title, e.titleEn)} · {e.actor} {e.detail}
+                  </p>
+                ))}
+              </details>
+              {ivs.length === 0 ? (
+                <p
+                  className="text-[11.5px]"
+                  style={{ color: "var(--soul-text-muted)" }}
+                >
+                  {t("empty")}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {ivs.map((iv) => (
+                    <div
+                      key={iv.id}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-lg flex-wrap"
+                      style={{ background: "var(--soul-surface)" }}
+                    >
+                      <span className="flex flex-col min-w-0 flex-1">
+                        <span className="text-[12px] font-medium truncate-1">
+                          {iv.stageName}
+                        </span>
+                        <span
+                          className="text-[10.5px]"
+                          style={{ color: "var(--soul-text-muted)" }}
+                        >
+                          {t(`ta.type.${iv.type}` as TKey)} · {iv.interviewer} ·{" "}
+                          {formatDate(iv.date, locale)} {iv.startTime} –{" "}
+                          {iv.endTime || "…"}
+                        </span>
+                      </span>
+                      {iv.result === "NO_SHOW" ? (
+                        <Badge tone="DRAFT">{labels.ABSENT}</Badge>
+                      ) : iv.result ? (
+                        <Badge
+                          tone={iv.result === "PASS" ? "APPROVED" : "REJECTED"}
+                        >
+                          {iv.result === "PASS" ? t("ta.pass") : t("ta.fail")}{" "}
+                          {iv.score != null
+                            ? `· ${num(iv.score)}/${num(10)}`
+                            : ""}
+                        </Badge>
+                      ) : (
+                        <Badge
+                          tone={iv.status === "CANCELLED" ? "DRAFT" : "PENDING"}
+                        >
+                          {iv.status === "CANCELLED"
+                            ? t("cancel")
+                            : t("pending")}
+                        </Badge>
+                      )}
+                      {iv.status === "SCHEDULED" && (
+                        <>
+                          <a
+                            className="text-xs underline"
+                            download="soul-interview.ics"
+                            href={
+                              "data:text/calendar;charset=utf-8," +
+                              encodeURIComponent(calendar(iv))
+                            }
+                          >
+                            {pick("دانلود تقویم", "Calendar file")}
+                          </a>
+                          {iv.location && (
+                            <span className="text-xs break-all">
+                              {iv.location}
+                            </span>
+                          )}
+                          {iv.meetingLink &&
+                            /^https?:\/\//i.test(iv.meetingLink) && (
+                              <a
+                                className="text-xs underline"
+                                target="_blank"
+                                rel="noreferrer"
+                                href={iv.meetingLink}
+                              >
+                                {pick("ورود به جلسه", "Join")}
+                              </a>
+                            )}
+                        </>
+                      )}
+                      {(iv.notes || iv.strengths || iv.weaknesses) && (
+                        <details className="w-full text-xs break-words">
+                          <summary>{t("notes")}</summary>
+                          <p>{iv.notes}</p>
+                          <p>{iv.strengths}</p>
+                          <p>{iv.weaknesses}</p>
+                        </details>
+                      )}
+                      {canRecordInterview && iv.status === "SCHEDULED" ? (
+                        <Button size="sm" onClick={() => setResultFor(iv.id)}>
+                          {t("ta.recordResult")}
+                        </Button>
+                      ) : null}
+                      {canManageInterview && iv.status === "SCHEDULED" ? (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              replace(iv);
+                              setType(iv.type as typeof type);
+                              setScheduleFor(c);
+                            }}
+                          >
+                            {pick("تغییر زمان یا جزئیات", "Reschedule or edit")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            disabled={pending}
+                            onClick={() =>
+                              confirmChange({ c, mode: "ABSENT", iv: iv.id })
+                            }
+                          >
+                            {labels.ABSENT}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={pending}
+                            onClick={() =>
+                              confirmChange({ c, mode: "CANCEL", iv: iv.id })
+                            }
+                          >
+                            {labels.CANCEL}
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <SectionTitle>{t("ta.tasks")}</SectionTitle>
+                <div className="flex flex-col gap-1.5">
+                  {c.tasks.map((task) => (
+                    <label
+                      key={task.id}
+                      className="flex items-center gap-2 text-[12px] cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={task.done}
+                        disabled={pending || !canManageInterview}
+                        onChange={() =>
+                          run(() => actions.toggleCandidateTask(task.id))
+                        }
+                      />
+                      <span
+                        style={{
+                          textDecoration: task.done
+                            ? "line-through"
+                            : undefined,
+                          color: task.done
+                            ? "var(--soul-text-muted)"
+                            : undefined,
+                        }}
+                      >
+                        {task.title}
+                      </span>
+                    </label>
+                  ))}
+                  {canManageInterview ? (
+                    <ValidatedForm
+                      className="flex items-center gap-1.5 mt-1"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const input = e.currentTarget.elements.namedItem(
+                          "task",
+                        ) as HTMLInputElement;
+                        run(
+                          () => actions.addCandidateTask(c.id, input.value),
+                          () => {
+                            input.value = "";
+                          },
+                        );
+                      }}
+                    >
+                      <Input
+                        name="task"
+                        required
+                        placeholder={t("ta.addTask")}
+                        className="h-7 text-[11.5px]"
+                      />
+                      <Button size="sm" type="submit" disabled={pending}>
+                        <PlusIcon />
+                      </Button>
+                    </ValidatedForm>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+          );
+        })}
+
+      <Modal
+        open={!!change}
+        title={change ? labels[change.mode] : ""}
+        onClose={() => confirmChange(undefined)}
+      >
+        {change && (
+          <ValidatedForm
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const reason = String(
+                readForm(e.currentTarget).get("reason") || "",
+              );
+              run(
+                () =>
+                  change.mode === "FINAL"
+                    ? actions.selectFinalCandidate(request.id, change.c.id)
+                    : actions.changeInterview(
+                        request.id,
+                        change.c.id,
+                        change.mode,
+                        reason,
+                        change.iv,
+                      ),
+                () => {
+                  choose("all");
+                  confirmChange(undefined);
+                },
+              );
+            }}
+          >
+            {change.mode !== "REOPEN" && (
+              <strong>{pick(change.c.name, change.c.nameEn)}</strong>
+            )}
+            {change.mode === "FINAL" ? (
+              <p>
+                {pick(
+                  "سایر متقاضیان این موقعیت رد و جلسات باز لغو می‌شوند. برای این فرد وارد مرحله پیشنهاد می‌شوید.",
+                  "All other applicants for this job will be rejected and open meetings cancelled. Continue to offer?",
+                )}
+              </p>
+            ) : (
+              <Field label={pick("علت", "Reason")}>
+                <Textarea name="reason" required maxLength={400} />
+              </Field>
+            )}
+            <Button disabled={pending} type="submit" variant="primary">
+              {pick("تأیید", "Confirm")}
+            </Button>
+          </ValidatedForm>
+        )}
+      </Modal>
       <Modal
         open={Boolean(scheduleFor)}
-        title={t("ta.scheduleInterview")}
+        title={
+          previous
+            ? pick("تغییر جلسه", "Reschedule")
+            : t("ta.scheduleInterview")
+        }
         onClose={() => setScheduleFor(null)}
         footer={
           <>
             <Button onClick={() => setScheduleFor(null)}>{t("cancel")}</Button>
-            <Button variant="primary" type="submit" form="iv-form" disabled={pending}>
+            <Button
+              variant="primary"
+              type="submit"
+              form="iv-form"
+              disabled={pending}
+            >
               {t("save")}
             </Button>
           </>
@@ -964,60 +1339,117 @@ export function Stage4({ request, board, run, pending, canManageInterview, canRe
             onSubmit={(e) => {
               e.preventDefault();
               const f = readForm(e.currentTarget);
-              run(() =>
-                actions.scheduleInterview({
-                  requestId: request.id,
-                  candidateId: scheduleFor.id,
-                  stageName: String(f.get("stageName") ?? ""),
-                  type,
-                  interviewer: String(f.get("interviewer") ?? ""),
-                  date: String(f.get("date") ?? ""),
-                  startTime: String(f.get("startTime") ?? ""),
-                  endTime: String(f.get("endTime") ?? ""),
-                  location: String(f.get("location") ?? ""),
-                  meetingLink: String(f.get("meetingLink") ?? ""),
-                }),
+              run(
+                () =>
+                  actions.scheduleInterview({
+                    requestId: request.id,
+                    candidateId: scheduleFor.id,
+                    replaceId: previous?.id,
+                    stageName: String(f.get("stageName") ?? ""),
+                    type,
+                    interviewer: String(f.get("interviewer") ?? ""),
+                    date: String(f.get("date") ?? ""),
+                    startTime: String(f.get("startTime") ?? ""),
+                    endTime: String(f.get("endTime") ?? ""),
+                    location: String(f.get("location") ?? ""),
+                    meetingLink: String(f.get("meetingLink") ?? ""),
+                  }),
                 () => setScheduleFor(null),
               );
             }}
           >
             <Field label={t("ta.interviewStage")}>
-              <Input name="stageName" required placeholder={locale === "fa" ? "مصاحبه اول — مدیر فنی" : "Interview 01 — CTO"} />
+              <Input
+                maxLength={100}
+                defaultValue={previous?.stageName}
+                name="stageName"
+                required
+                placeholder={
+                  locale === "fa"
+                    ? "مصاحبه اول — مدیر فنی"
+                    : "Interview 01 — CTO"
+                }
+              />
             </Field>
             <Field label={t("ta.interviewType")}>
-              <EnumSelect enumName="interviewType" value={type} onChange={(v) => setType(v as typeof type)} />
+              <EnumSelect
+                enumName="interviewType"
+                value={type}
+                onChange={(v) => setType(v as typeof type)}
+              />
             </Field>
             <Field label={t("ta.interviewer")}>
               <FormSelect
                 name="interviewer"
+                placeholder={pick("انتخاب مصاحبه‌کننده", "Select interviewer")}
                 required
                 searchable
-                defaultValue={board.interviewers[0]?.id ?? ""}
+                defaultValue={
+                  previous
+                    ? (previous.interviewerId ??
+                      board.interviewers.find(
+                        (e) => e.name === previous.interviewer,
+                      )?.id ??
+                      "")
+                    : ""
+                }
                 options={board.interviewers.map((i) => ({
                   value: i.id,
                   label: locale === "fa" ? i.name : i.nameEn,
                 }))}
               />
             </Field>
-            <div className="grid grid-cols-3 gap-2">
+            <p className="text-xs">
+              {pick(
+                "ساعت‌ها به وقت تهران هستند. اعلان داخل سامانه برای مصاحبه‌کننده است. دعوت متقاضی را جداگانه ارسال کنید.",
+                "Tehran time. In-app interviewer alert only. Invite the applicant separately.",
+              )}
+            </p>
+            <div className="grid sm:grid-cols-3 gap-2">
               <Field label={t("date")}>
-                <Input name="date" type="date" required />
+                <Input
+                  name="date"
+                  defaultValue={previous?.date.slice(0, 10)}
+                  min={tehranDay().toISOString().slice(0, 10)}
+                  type="date"
+                  required
+                />
               </Field>
               <Field label={t("time")}>
-                <Input name="startTime" type="time" required />
+                <Input
+                  name="startTime"
+                  defaultValue={previous?.startTime}
+                  type="time"
+                  required
+                />
               </Field>
-              <Field label="—">
-                <Input name="endTime" type="time" />
+              <Field label={pick("پایان", "End")}>
+                <Input
+                  name="endTime"
+                  required
+                  defaultValue={previous?.endTime || ""}
+                  type="time"
+                />
               </Field>
             </div>
             {type === "ONLINE" ? (
               <Field label={t("ta.meetingLink")}>
-                <Input name="meetingLink" dir="ltr" required placeholder="https://meet.soul.ir/…" />
+                <Input
+                  name="meetingLink"
+                  defaultValue={previous?.meetingLink || ""}
+                  dir="ltr"
+                  required
+                  placeholder="https://meet.soul.ir/…"
+                />
               </Field>
             ) : null}
             {type === "IN_PERSON" ? (
               <Field label={t("ta.location")}>
-                <Input name="location" required />
+                <Input
+                  name="location"
+                  defaultValue={previous?.location || ""}
+                  required
+                />
               </Field>
             ) : null}
           </ValidatedForm>
@@ -1032,7 +1464,12 @@ export function Stage4({ request, board, run, pending, canManageInterview, canRe
         footer={
           <>
             <Button onClick={() => setResultFor(null)}>{t("cancel")}</Button>
-            <Button variant="primary" type="submit" form="res-form" disabled={pending}>
+            <Button
+              variant="primary"
+              type="submit"
+              form="res-form"
+              disabled={pending}
+            >
               {t("save")}
             </Button>
           </>
@@ -1044,24 +1481,37 @@ export function Stage4({ request, board, run, pending, canManageInterview, canRe
           onSubmit={(e) => {
             e.preventDefault();
             const f = readForm(e.currentTarget);
-            run(() =>
-              actions.recordInterviewResult({
-                interviewId: resultFor!,
-                result: String(f.get("result")) === "PASS" ? "PASS" : "FAIL",
-                score: Number(f.get("score") ?? 0),
-                strengths: String(f.get("strengths") ?? ""),
-                weaknesses: String(f.get("weaknesses") ?? ""),
-                notes: String(f.get("notes") ?? ""),
-              }),
+            run(
+              () =>
+                actions.recordInterviewResult({
+                  interviewId: resultFor!,
+                  result: String(f.get("result")) as "PASS" | "FAIL",
+                  score: Number(f.get("score") ?? 0),
+                  strengths: String(f.get("strengths") ?? ""),
+                  weaknesses: String(f.get("weaknesses") ?? ""),
+                  notes: String(f.get("notes") ?? ""),
+                }),
               () => setResultFor(null),
             );
           }}
         >
+          <p className="text-xs">
+            {pick(
+              "نتیجه رد، پرونده را می‌بندد و سایر جلسات این فرد را لغو می‌کند.",
+              "Fail closes this application and cancels its remaining interviews.",
+            )}
+          </p>
           <Field label={t("ta.result")}>
-            <FormEnumSelect name="result" defaultValue="PASS" enumName="interviewResult" only={["PASS", "FAIL"]} />
+            <FormEnumSelect
+              name="result"
+              placeholder={pick("انتخاب نتیجه", "Select decision")}
+              required
+              enumName="interviewResult"
+              only={["PASS", "FAIL"]}
+            />
           </Field>
-          <Field label={`${t("ta.score")} (۰–۱۰)`}>
-            <Input name="score" type="number" min={0} max={10} defaultValue={7} required />
+          <Field label={`${t("ta.score")} (${num(0)}–${num(10)})`}>
+            <Input name="score" type="number" min={0} max={10} required />
           </Field>
           <Field label={t("ta.strengths")}>
             <Textarea name="strengths" className="min-h-16" />
@@ -1070,7 +1520,16 @@ export function Stage4({ request, board, run, pending, canManageInterview, canRe
             <Textarea name="weaknesses" className="min-h-16" />
           </Field>
           <Field label={t("notes")}>
-            <Textarea name="notes" className="min-h-16" />
+            <Textarea
+              name="notes"
+              placeholder={pick(
+                "دلیل نتیجه را بنویسید",
+                "Explain your decision",
+              )}
+              required
+              maxLength={2000}
+              className="min-h-16"
+            />
           </Field>
         </ValidatedForm>
       </Modal>

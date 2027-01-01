@@ -187,7 +187,7 @@ export async function getEssBoard(employeeId: string, token?: string): Promise<E
   const [interviews, owned] = await Promise.all([
     db.interview.findMany({
       where: { interviewerId: employeeId, request: { status: { in: ["APPROVED", "CLOSED"] } } },
-      select: { id: true, stageName: true, date: true, startTime: true, status: true, request: { select: { code: true, stage: true, status: true } } },
+      select: { id: true, stageName: true, date: true, endTime:true,meetingLink:true,location:true,startTime: true, status: true, request: { select: { code: true, stage: true, status: true } } },
       orderBy: { date: "desc" },
     }),
     db.hiringRequest.findMany({
@@ -196,7 +196,7 @@ export async function getEssBoard(employeeId: string, token?: string): Promise<E
     }),
   ]);
   for (const i of interviews) {
-    const when = i.date.toISOString().slice(0, 10) + " · " + i.startTime;
+    const when = i.date.toISOString().slice(0, 10) + " · " + i.startTime + (i.endTime?" – "+i.endTime:"") + (i.status==="SCHEDULED"?" · "+(i.meetingLink||i.location||""):"");
     tasks.push({
       id: "interview-" + i.id, title: i.stageName + " · " + i.request.code, titleEn: i.stageName + " · " + i.request.code,
       detail: when, detailEn: when, source: "مصاحبه", sourceEn: "Interview",

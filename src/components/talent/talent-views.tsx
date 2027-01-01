@@ -1,4 +1,6 @@
 "use client";
+import {instant} from "@/lib/interview";
+import {tehranDay} from "@/lib/jalali";
 
 import { useMemo, useState } from "react";
 import type { RequestRow as Request, TalentBoard } from "@/server/queries/talent";
@@ -414,41 +416,140 @@ function candidateTone(status: string) {
 export function InterviewsView({ requests }: { requests: Request[] }) {
   const { t, pick, num, locale } = useLocale();
 
-  const rows = useMemo(
-    () =>
-      requests
-        .flatMap((r) => r.interviews.map((iv) => ({ iv, r })))
-        .sort((a, b) => a.iv.date.localeCompare(b.iv.date)),
-    [requests],
-  );
-
+  const [query, search] = useState(""),
+    [scope, filter] = useState("all");
+  const rows = requests
+    .flatMap((r) => r.interviews.map((iv) => ({ iv, r })))
+    .filter(
+      ({ iv, r }) =>
+        (scope === "all" ||
+          (scope === "today"
+            ? iv.date.slice(0, 10) === tehranDay().toISOString().slice(0, 10) &&
+              iv.status === "SCHEDULED"
+            : scope === "due"
+              ? iv.status === "SCHEDULED" &&
+                instant(iv.date, iv.startTime) <= Date.now()
+              : iv.status === scope)) &&
+        [
+          iv.interviewer,
+          iv.stageName,
+          iv.candidateName,
+          iv.candidateNameEn,
+          r.positionTitle,
+          r.positionTitleEn,
+          r.code,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        instant(a.iv.date, a.iv.startTime) - instant(b.iv.date, b.iv.startTime),
+    );
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="shrink-0 px-5 py-2" style={{ borderBottom: "1px solid var(--soul-border)" }}>
-        <p className="text-[11.5px]" style={{ color: "var(--soul-text-muted)" }}>
+      <div
+        className="shrink-0 px-5 py-2"
+        style={{ borderBottom: "1px solid var(--soul-border)" }}
+      >
+        <div className="flex flex-wrap gap-2 text-xs">
+          <input
+            className="soul-input"
+            style={{ maxWidth: 360 }}
+            placeholder={pick(
+              "جست‌وجوی فرد، شغل یا مصاحبه‌کننده",
+              "Applicant, role or interviewer",
+            )}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          {[
+            ["all", "همه", "All"],
+            ["today", "امروز", "Today"],
+            ["due", "منتظر ثبت نتیجه", "Awaiting feedback"],
+            ["SCHEDULED", "برنامه‌ریزی شده", "Scheduled"],
+            ["COMPLETED", "برگزار شده", "Completed"],
+            ["CANCELLED", "لغو و غیبت", "Cancelled / absent"],
+          ].map(([k, fa, en]) => (
+            <button
+              key={k}
+              className="px-3 py-1 rounded-xl"
+              style={{
+                background: scope === k ? "#633bd2" : "var(--soul-surface)",
+                color: scope === k ? "white" : "inherit",
+              }}
+              onClick={() => filter(k)}
+            >
+              {pick(fa, en)}
+            </button>
+          ))}
+        </div>
+        <p
+          className="text-[11.5px]"
+          style={{ color: "var(--soul-text-muted)" }}
+        >
           {num(rows.length)} {t("ta.countInterviews")}
         </p>
       </div>
       <div className="flex-1 soul-scroll px-5 py-4 flex flex-col gap-3">
-        {rows.length === 0 ? <EmptyState title={t("ta.noInterviewsYet")} /> : null}
+        {rows.length === 0 ? (
+          <EmptyState title={t("ta.noInterviewsYet")} />
+        ) : null}
         {rows.map(({ iv, r }) => (
-          <div key={iv.id} className="soul-card px-3.5 py-3 flex items-start gap-3">
-            <span className="text-[18px] mt-0.5">{iv.type === "PHONE" ? "📞" : iv.type === "ONLINE" ? "💻" : "🏢"}</span>
+          <div
+            key={iv.id}
+            className="soul-card px-3.5 py-3 flex items-start gap-3"
+          >
+            <span className="text-[18px] mt-0.5">
+              {iv.type === "PHONE" ? "📞" : iv.type === "ONLINE" ? "💻" : "🏢"}
+            </span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-[13px]">{iv.stageName}</span>
-                <Badge tone={iv.status === "COMPLETED" ? "APPROVED" : iv.status === "CANCELLED" ? "REJECTED" : "PENDING"}>
-                  {enumLabel("interviewResult", iv.status, locale) || iv.status}
+                <span className="font-semibold text-[13px]">
+                  <a
+                    href={
+                      "/talent?request=" + r.id + "#candidate-" + iv.candidateId
+                    }
+                  >
+                    {pick(iv.candidateName, iv.candidateNameEn)} ·{" "}
+                    {iv.stageName} ↗
+                  </a>
+                </span>
+                <Badge
+                  tone={
+                    iv.status === "COMPLETED"
+                      ? "APPROVED"
+                      : iv.status === "CANCELLED"
+                        ? "REJECTED"
+                        : "PENDING"
+                  }
+                >
+                  {iv.result === "NO_SHOW"
+                    ? pick("عدم حضور", "Absent")
+                    : iv.status === "SCHEDULED"
+                      ? pick("برنامه‌ریزی شده", "Scheduled")
+                      : iv.status === "COMPLETED"
+                        ? pick("برگزار شده", "Completed")
+                        : pick("لغو شده", "Cancelled")}
                 </Badge>
               </div>
-              <p className="text-[11.5px] mt-0.5" style={{ color: "var(--soul-text-muted)" }}>
+              <p
+                className="text-[11.5px] mt-0.5"
+                style={{ color: "var(--soul-text-muted)" }}
+              >
                 {pick(r.positionTitle, r.positionTitleEn)}
                 {iv.interviewer ? ` · ${iv.interviewer}` : ""}
               </p>
             </div>
             <div className="text-end shrink-0">
-              <p className="text-[11.5px] font-medium">{formatDate(iv.date, locale)}</p>
-              <p className="text-[10px]" style={{ color: "var(--soul-text-muted)" }}>
+              <p className="text-[11.5px] font-medium">
+                {formatDate(iv.date, locale)}
+              </p>
+              <p
+                className="text-[10px]"
+                style={{ color: "var(--soul-text-muted)" }}
+              >
                 {iv.startTime}
               </p>
             </div>

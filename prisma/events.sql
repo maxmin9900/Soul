@@ -39,6 +39,7 @@ BEGIN
     ELSIF NEW.status='REJECTED' THEN fa:='درخواست رد شد'; en:='Request rejected';
     ELSIF NEW.status='CLOSED' THEN fa:='قرارداد نهایی شد'; en:='Contract signed';
     ELSIF NEW.stage=2 THEN fa:='تأییدها تکمیل شد، شرح شغل را آماده کنید'; en:='Approved, ready for job description';
+    ELSIF NEW.stage=3 AND OLD.stage=4 THEN fa:='بازگشت به غربالگری'; en:='Screening reopened';
     ELSIF NEW.stage=3 THEN fa:='آگهی منتشر شد'; en:='Job published';
     ELSIF NEW.stage=4 THEN fa:='آماده برنامه‌ریزی مصاحبه'; en:='Ready to schedule interviews';
     ELSIF NEW.stage=5 THEN fa:='نفر نهایی انتخاب شد، پیشنهاد همکاری را آماده کنید'; en:='Finalist selected, prepare offer';
@@ -56,6 +57,7 @@ BEGIN
       WHEN 'COMPLETED' THEN fa:='نتیجه مصاحبه ثبت شد'; en:='Evaluation recorded';
       ELSE fa:='مصاحبه لغو شد'; en:='Interview cancelled';
     END CASE;
+    IF NEW.result='NO_SHOW' THEN fa:='عدم حضور در مصاحبه'; en:='Interview no-show'; END IF;
   ELSIF TG_TABLE_NAME='Offer' THEN
     rid:=NEW."requestId"; fa:='پیشنهاد همکاری ثبت شد'; en:='Offer recorded';
   ELSE
@@ -458,4 +460,18 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER pool_job AFTER UPDATE OF stage ON "HiringRequest"
 FOR EACH ROW WHEN(OLD.stage=2 AND NEW.stage=3 AND NEW.status='APPROVED') EXECUTE FUNCTION soul_sync.rediscover();
+COMMIT;
+
+-- SOUL_ATS_09
+BEGIN;
+SET LOCAL lock_timeout='5s';
+CREATE INDEX IF NOT EXISTS soul_scheduled_day ON "Interview"(date,"interviewerId") WHERE status='SCHEDULED';
+CREATE OR REPLACE FUNCTION soul_sync.close_interviews() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ UPDATE "Interview" SET status='CANCELLED',"updatedAt"=now()
+ WHERE "requestId"=NEW.id AND status='SCHEDULED';
+ RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER soul_close_interviews AFTER UPDATE ON "HiringRequest"
+FOR EACH ROW WHEN(OLD.stage=4 AND (NEW.stage<>4 OR NEW.status<>'APPROVED')) EXECUTE FUNCTION soul_sync.close_interviews();
 COMMIT;

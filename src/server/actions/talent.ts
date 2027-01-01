@@ -1,8 +1,10 @@
 "use server";
 
+import {transition} from "../interview";
+import type {Change,Evaluation,Slot} from "@/lib/interview";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
-import { isValidEmail, isValidPhone, missingJD, validDate, validHttpUrl, validInt, validSalaryRange, toLatinDigits } from "@/lib/validation";
+import { isValidEmail, isValidPhone, missingJD, validDate, validInt, validSalaryRange, toLatinDigits } from "@/lib/validation";
 import { nextRequestCode } from "../request-code";
 import { db } from "../db";
 import { audit, requireSession } from "../auth";
@@ -422,219 +424,187 @@ export async function addCandidate(input: {
   return OK;
 }
 
-export async function decideCandidate(candidateId: string, decision: "SELECT" | "REJECT" | "RESTORE"): Promise<ActionResult> {
+export async function decideCandidate(
+  candidateId: string,
+  decision: "SELECT" | "REJECT" | "RESTORE",
+): Promise<ActionResult> {
   const user = await requireSession();
   assertCan(user.role, "ta.candidate.decide");
-  const candidate = await db.candidate.findUnique({ where: { id: candidateId }, include: { request: true } });
+  const candidate = await db.candidate.findUnique({
+    where: { id: candidateId },
+    include: { request: true },
+  });
   if (!candidate) return fail("NOT_FOUND");
   await assertRequestAccess(user, candidate.requestId);
-  if (candidate.request.status !== "APPROVED" || candidate.request.stage !== 3) return fail("REQUEST_LOCKED");
+  if (candidate.request.status !== "APPROVED" || candidate.request.stage !== 3)
+    return fail("REQUEST_LOCKED");
 
-  if(!["SELECT","REJECT","RESTORE"].includes(decision)) return fail("INVALID_INPUT");
+  if (!["SELECT", "REJECT", "RESTORE"].includes(decision))
+    return fail("INVALID_INPUT");
   const map = {
-    SELECT: { status: "SELECTED", hidden: false, fa: "برای مرحله مصاحبه انتخاب شد", en: "Selected for interviews" },
+    SELECT: {
+      status: "SELECTED",
+      hidden: false,
+      fa: "برای مرحله مصاحبه انتخاب شد",
+      en: "Selected for interviews",
+    },
     REJECT: { status: "REJECTED", hidden: true, fa: "رد شد", en: "Rejected" },
-    RESTORE: { status: "RANKED", hidden: false, fa: "به لیست فعال بازگردانده شد", en: "Restored to the active list" },
+    RESTORE: {
+      status: "RANKED",
+      hidden: false,
+      fa: "به لیست فعال بازگردانده شد",
+      en: "Restored to the active list",
+    },
   }[decision];
 
-  await db.candidate.update({
-    where: { id: candidateId },
-    data: {
-      status: map.status,
-      hidden: map.hidden,
-      events: { create: { type: decision, title: map.fa, titleEn: map.en, actor: user.name } },
-    },
+  const changed = await db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "HiringRequest" WHERE id=${candidate.requestId} AND stage=3 AND status='APPROVED' FOR UPDATE`;
+    if (!rows.length) return false;
+    await tx.candidate.update({
+      where: { id: candidateId, request: { stage: 3, status: "APPROVED" } },
+      data: {
+        status: map.status,
+        hidden: map.hidden,
+        events: {
+          create: {
+            type: decision,
+            title: map.fa,
+            titleEn: map.en,
+            actor: user.name,
+          },
+        },
+      },
+    });
+    return true;
   });
-  await logActivity(candidate.requestId, "CANDIDATE_DECISION", `${candidate.name} ${map.fa}`, `${candidate.nameEn} — ${map.en}`, user.name);
+  if (!changed) return fail("REQUEST_LOCKED");
+  await logActivity(
+    candidate.requestId,
+    "CANDIDATE_DECISION",
+    `${candidate.name} ${map.fa}`,
+    `${candidate.nameEn} — ${map.en}`,
+    user.name,
+  );
   refresh();
   return OK;
 }
 
 /** Stage 03 → 04 needs at least one selected candidate. */
-export async function advanceToInterviews(requestId: string): Promise<ActionResult> {
+export async function advanceToInterviews(
+  requestId: string,
+): Promise<ActionResult> {
   const user = await requireSession();
   assertCan(user.role, "ta.candidate.decide");
   await assertRequestAccess(user, requestId);
-  if (!await db.hiringRequest.findFirst({ where: { id: requestId, stage: 3, status: "APPROVED" } })) return fail("REQUEST_LOCKED");
-  const selected = await db.candidate.count({ where: { requestId, status: { in: ["SELECTED", "IN_INTERVIEW"] } } });
-  if (selected === 0) return fail("NO_SELECTED_CANDIDATE");
-
-  await db.$transaction([
-    db.candidate.updateMany({ where: { requestId, status: "SELECTED" }, data: { status: "IN_INTERVIEW" } }),
-    db.hiringRequest.update({ where: { id: requestId, stage: 3, status: "APPROVED" }, data: { stage: 4 } }),
-  ]);
-  await logActivity(requestId, "STAGE", "انتقال به مرحله مصاحبه", "Moved to the interview stage", user.name);
+  const error = await db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM "HiringRequest" WHERE id=${requestId} AND stage=3 AND status='APPROVED' FOR UPDATE`;
+    if (!rows.length) return "REQUEST_LOCKED";
+    const selected = await tx.candidate.updateMany({
+      where: {
+        requestId,
+        hidden: false,
+        status: { in: ["SELECTED", "IN_INTERVIEW"] },
+      },
+      data: { status: "IN_INTERVIEW" },
+    });
+    if (!selected.count) return "NO_SELECTED_CANDIDATE";
+    await tx.hiringRequest.update({
+      where: { id: requestId },
+      data: { stage: 4 },
+    });
+  });
+  if (error) return fail(error);
+  await logActivity(
+    requestId,
+    "STAGE",
+    "انتقال به مرحله مصاحبه",
+    "Moved to the interview stage",
+    user.name,
+  );
   refresh();
   return OK;
 }
 
 /* ═══════════════ Stage 04 — Interviews ═══════════════ */
 
-export async function scheduleInterview(input: {
-  requestId: string;
-  candidateId: string;
-  stageName: string;
-  type: "PHONE" | "ONLINE" | "IN_PERSON";
-  interviewer: string;
-  date: string;
-  startTime: string;
-  endTime?: string;
-  location?: string;
-  meetingLink?: string;
-}): Promise<ActionResult> {
+async function applyInterview(
+  user: SessionUser,
+  r: string,
+  c: string,
+  cmd: Parameters<typeof transition>[3],
+) {
+  const result = await transition(user, r, c, cmd);
+  if (result.ok) refresh();
+  return result;
+}
+export async function scheduleInterview(slot: Slot) {
   const user = await requireSession();
   assertCan(user.role, "ta.interview.manage");
-  await assertRequestAccess(user, input.requestId);
-
-  // Rule-04: type, date, time and interviewer are all required to fix a slot.
-  if (!input.stageName.trim() || !input.interviewer || !input.date || !input.startTime) return fail("MISSING_FIELDS");
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (!validDate(input.date) || !time.test(input.startTime) ||
-      (input.endTime && (!time.test(input.endTime) || input.endTime <= input.startTime)) ||
-      (input.type === "ONLINE" && input.meetingLink && !validHttpUrl(input.meetingLink))) return fail("INVALID_INPUT");
-  // Rule-06/07: online needs a link, in-person needs an address.
-  if (input.type === "ONLINE" && !input.meetingLink) return fail("MEETING_LINK_REQUIRED");
-  if (input.type === "IN_PERSON" && !input.location?.trim()) return fail("LOCATION_REQUIRED");
-
-  const candidate = await db.candidate.findFirst({ where: { id: input.candidateId, request: { status: "APPROVED", stage: 4 } } });
-  if (!candidate || candidate.requestId !== input.requestId || candidate.status !== "IN_INTERVIEW") return fail("NOT_FOUND");
-
-  const interviewer = await db.employee.findFirst({ where: { id: input.interviewer, status: "ACTIVE" } });
-  if (!interviewer) return fail("NOT_FOUND");
-  await db.$transaction(async tx => {
-    await tx.interview.create({
-      data: {
-        requestId: input.requestId,
-        candidateId: input.candidateId,
-        stageName: input.stageName,
-        type: input.type,
-        interviewer: interviewer.name,
-        interviewerId: interviewer.id,
-        date: new Date(input.date),
-        startTime: input.startTime,
-        endTime: input.endTime || null,
-        location: input.location || null,
-        meetingLink: input.meetingLink || null,
-        status: "SCHEDULED",
-        // External delivery is not confirmed by an in-app alert.
-      },
-    });
-    await tx.candidate.update({
-      where: { id: input.candidateId },
-      data: {
-        status: "IN_INTERVIEW",
-        events: { create: { type: "INTERVIEW_SCHEDULED", title: `${input.stageName} — زمان‌بندی شد`, titleEn: `${input.stageName} — scheduled`, actor: user.name } },
-      },
-    });
+  return applyInterview(user, slot.requestId, slot.candidateId, {
+    kind: "slot",
+    slot,
   });
-  await logActivity(input.requestId, "INTERVIEW_SCHEDULED", `مصاحبه ${candidate.name} زمان‌بندی شد`, `Interview scheduled for ${candidate.nameEn}`, user.name);
-  refresh();
-  return OK;
 }
-
-export async function recordInterviewResult(input: {
-  interviewId: string;
-  result: "PASS" | "FAIL";
-  score: number;
-  strengths?: string;
-  weaknesses?: string;
-  notes?: string;
-}): Promise<ActionResult> {
+export async function recordInterviewResult(evaluation: Evaluation) {
   const user = await requireSession();
   assertCan(user.role, "ta.interview.record");
-  if (!validInt(input.score, 0, 10)) return fail("INVALID_INPUT");
-  const interview = await db.interview.findUnique({ where: { id: input.interviewId }, include: { candidate: true } });
-  if (!interview) return fail("NOT_FOUND");
-
-  await assertRequestAccess(user, interview.requestId);
-  if (interview.status !== "SCHEDULED") return fail("ALREADY_DECIDED");
-  await db.$transaction(async tx => {
-    await tx.interview.update({
-      where: { id: input.interviewId, status: "SCHEDULED" },
-      data: {
-        status: "COMPLETED",
-        result: input.result,
-        score: input.score,
-        strengths: input.strengths || null,
-        weaknesses: input.weaknesses || null,
-        notes: input.notes || null,
-      },
-    });
-    await tx.candidateEvent.create({
-      data: {
-        candidateId: interview.candidateId,
-        type: "EVALUATION",
-        title: `${interview.stageName} — ${input.result === "PASS" ? "قبول" : "رد"} (${input.score}/۱۰)`,
-        titleEn: `${interview.stageName} — ${input.result === "PASS" ? "Pass" : "Fail"} (${input.score}/10)`,
-        actor: user.name,
-      },
-    });
-    // Rule-13: a candidate can be dropped at any interview stage.
-    if (input.result === "FAIL") {
-      await tx.candidate.update({ where: { id: interview.candidateId }, data: { status: "REJECTED", hidden: true } });
-    }
+  if (typeof evaluation.interviewId !== "string") return fail("INVALID_INPUT");
+  const i = await db.interview.findUnique({
+    where: { id: evaluation.interviewId },
   });
-  await logActivity(interview.requestId, "EVALUATION", `نتیجه مصاحبه ${interview.candidate.name} ثبت شد`, `Interview result recorded for ${interview.candidate.nameEn}`, user.name);
-  refresh();
-  return OK;
+  if (!i) return fail("NOT_FOUND");
+  return applyInterview(user, i.requestId, i.candidateId, {
+    kind: "result",
+    evaluation,
+  });
 }
-
-export async function cancelInterview(interviewId: string): Promise<ActionResult> {
+export async function changeInterview(
+  requestId: string,
+  candidateId: string,
+  mode: Change,
+  reason: string,
+  iv = "",
+) {
   const user = await requireSession();
   assertCan(user.role, "ta.interview.manage");
-  const interview = await db.interview.findUnique({ where: { id: interviewId } });
-  if (!interview) return fail("NOT_FOUND");
-  await assertRequestAccess(user, interview.requestId);
-  if (interview.status !== "SCHEDULED") return fail("ALREADY_DECIDED");
-  await db.interview.update({ where: { id: interviewId }, data: { status: "CANCELLED" } });
-  await logActivity(interview.requestId, "INTERVIEW_CANCELLED", "مصاحبه لغو شد", "Interview cancelled", user.name);
-  refresh();
-  return OK;
+  return applyInterview(user, requestId, candidateId, {
+    kind: "change",
+    mode,
+    reason,
+    iv,
+  });
 }
-
-export async function addCandidateTask(candidateId: string, title: string): Promise<ActionResult> {
+export async function addCandidateTask(candidateId: string, title: string) {
   const user = await requireSession();
   assertCan(user.role, "ta.interview.manage");
-  if (!title.trim()) return fail("MISSING_FIELDS");
-  await db.candidateTask.create({ data: { candidateId, title: title.trim() } });
-  await audit(user.userId, "candidateTask.create", "Candidate", candidateId);
-  refresh();
-  return OK;
+  const c = await db.candidate.findUnique({ where: { id: candidateId } });
+  if (!c) return fail("NOT_FOUND");
+  return applyInterview(user, c.requestId, c.id, { kind: "task", title });
 }
-
-export async function toggleCandidateTask(taskId: string): Promise<ActionResult> {
+export async function toggleCandidateTask(task: string) {
   const user = await requireSession();
   assertCan(user.role, "ta.interview.manage");
-  const task = await db.candidateTask.findUnique({ where: { id: taskId } });
-  if (!task) return fail("NOT_FOUND");
-  await db.candidateTask.update({ where: { id: taskId }, data: { done: !task.done } });
-  refresh();
-  return OK;
+  const row = await db.candidateTask.findUnique({
+    where: { id: task },
+    include: { candidate: true },
+  });
+  if (!row) return fail("NOT_FOUND");
+  return applyInterview(user, row.candidate.requestId, row.candidateId, {
+    kind: "toggle",
+    task,
+  });
 }
-
-/** Stage 04 → 05 requires exactly one final candidate (Rule-01/04). */
-export async function selectFinalCandidate(requestId: string, candidateId: string): Promise<ActionResult> {
+export async function selectFinalCandidate(
+  requestId: string,
+  candidateId: string,
+) {
   const user = await requireSession();
   assertCan(user.role, "ta.offer.manage");
-  const candidate = await db.candidate.findUnique({ where: { id: candidateId } });
-  if (!candidate || candidate.requestId !== requestId || !["SELECTED", "IN_INTERVIEW"].includes(candidate.status)) return fail("NOT_FOUND");
-  if (!await db.hiringRequest.findFirst({ where: { id: requestId, stage: 4, status: "APPROVED" } })) return fail("REQUEST_LOCKED");
-
-  await db.$transaction([
-    // Rule-02: everyone else in Stage 04 becomes "rejected".
-    db.candidate.updateMany({
-      where: { requestId, id: { not: candidateId }, status: { notIn: ["REJECTED"] } },
-      data: { status: "REJECTED", hidden: true },
-    }),
-    db.candidate.update({ where: { id: candidateId }, data: { status: "FINAL" } }),
-    db.hiringRequest.update({ where: { id: requestId, status: "APPROVED", stage: 4 }, data: { stage: 5 } }),
-  ]);
-  await db.candidateEvent.create({
-    data: { candidateId, type: "FINAL", title: "به‌عنوان نفر نهایی انتخاب شد", titleEn: "Selected as the final candidate", actor: user.name },
-  });
-  await logActivity(requestId, "FINAL_CANDIDATE", `${candidate.name} به‌عنوان نفر نهایی انتخاب شد`, `${candidate.nameEn} selected as the final candidate`, user.name);
-  refresh();
-  return OK;
+  return applyInterview(user, requestId, candidateId, { kind: "final" });
 }
 
 /* ═══════════════ Stage 05 — Offer & Contract ═══════════════ */
